@@ -8,7 +8,6 @@ to know what can be tuned. ``.env.example`` documents the same variables.
 from __future__ import annotations
 
 import os
-from pathlib import Path
 
 from dotenv import load_dotenv
 
@@ -37,14 +36,11 @@ def _env_list(name: str, default: str) -> list[str]:
     return [item.strip().lower() for item in os.environ.get(name, default).split(",") if item.strip()]
 
 
-_BACKEND_DIR = Path(__file__).resolve().parent
-
-
 class Config:
     """Application settings. All attributes are plain class attributes."""
 
     APP_NAME = "Hirevexa Backend"
-    APP_VERSION = "4.0.0"
+    APP_VERSION = "5.0.0"
 
     # ------------------------------------------------------------------ Flask
     DEBUG = _env_bool("FLASK_DEBUG", False)
@@ -58,13 +54,11 @@ class Config:
     TRUSTED_PROXY_COUNT = max(0, _env_int("TRUSTED_PROXY_COUNT", 0))
 
     # -------------------------------------------------------------- Database
-    # Everything the app persists lives in one database. The default is a
-    # SQLite file under DATA_DIR; any SQLAlchemy URL works (e.g. PostgreSQL).
-    DATA_DIR = Path(os.environ.get("DATA_DIR") or _BACKEND_DIR / "instance").resolve()
-    DATABASE_URL = (
-        os.environ.get("DATABASE_URL", "").strip()
-        or f"sqlite:///{(DATA_DIR / 'hirevexa.db').as_posix()}"
-    )
+    # Everything the app persists lives in MongoDB. The connection string is a
+    # secret (it carries the database password): it is read here and never
+    # logged. Required; see db/client.py for the checks made at startup.
+    MONGODB_URI = os.environ.get("MONGODB_URI", "").strip()
+    MONGODB_DB = os.environ.get("MONGODB_DB", "").strip() or "hirevexa"
     # Threads that run resume analysis and send email after a request returns.
     BACKGROUND_WORKERS = max(1, _env_int("BACKGROUND_WORKERS", 2))
 
@@ -72,6 +66,10 @@ class Config:
     AUTH_TOKEN_TTL_DAYS = 7
     MIN_PASSWORD_CHARS = 8
     MAX_PASSWORD_CHARS = 200
+    # When both are set, this account is created as an admin on startup (or an
+    # existing account with that email is promoted; its password is kept).
+    ADMIN_EMAIL = os.environ.get("ADMIN_EMAIL", "").strip().lower()
+    ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
 
     # --------------------------------------------------------- Rate limiting
     # Requests allowed per client IP per minute. Counters live in this process
@@ -80,6 +78,7 @@ class Config:
     RATE_LIMIT_AUTH_PER_MINUTE = _env_int("RATE_LIMIT_AUTH_PER_MINUTE", 10)
     RATE_LIMIT_PUBLIC_WRITE_PER_MINUTE = _env_int("RATE_LIMIT_PUBLIC_WRITE_PER_MINUTE", 30)
     RATE_LIMIT_RESUME_MATCH_PER_MINUTE = _env_int("RATE_LIMIT_RESUME_MATCH_PER_MINUTE", 5)
+    RATE_LIMIT_RESUME_QUALITY_PER_MINUTE = _env_int("RATE_LIMIT_RESUME_QUALITY_PER_MINUTE", 10)
 
     # Browser origins allowed to call the API (comma-separated).
     # Defaults to the frontend URL, plus its 127.0.0.1 twin for local dev.
@@ -168,7 +167,9 @@ class Config:
     MAX_EMAIL_CHARS = 254
     MAX_PHONE_CHARS = 40
     MAX_TITLE_CHARS = 150
-    MAX_SHORT_FIELD_CHARS = 120     # location, employment type, company
+    MAX_SHORT_FIELD_CHARS = 120     # location, employment type, company, headline
+    MAX_FILENAME_CHARS = 200
+    MAX_URL_CHARS = 2_000
     MAX_NOTES_CHARS = 5_000
     MAX_SEARCH_CHARS = 100
     # Resume characters placed in a single LLM prompt (keeps local models fast).

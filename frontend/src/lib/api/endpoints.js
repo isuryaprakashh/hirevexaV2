@@ -3,6 +3,7 @@ import { request } from './client';
 
 const post = (path, body, options) => request(path, { method: 'POST', body, ...options });
 const patch = (path, body) => request(path, { method: 'PATCH', body });
+const upload = (path, fields, options) => request(path, { method: 'POST', form: formOf(fields), ...options });
 const remove = (path) => request(path, { method: 'DELETE' });
 const open = { auth: false };
 
@@ -57,8 +58,12 @@ export const api = {
   public: {
     jobs: (q) => request(`/public/jobs${queryOf({ q })}`, open),
     job: (slug) => request(`/public/jobs/${slug}`, open),
-    apply: (slug, { name, email, phone, resume }) =>
-      request(`/public/jobs/${slug}/apply`, { method: 'POST', form: formOf({ name, email, phone, resume }), ...open }),
+    /**
+     * `asCandidate` sends the signed-in candidate's token: the application is
+     * linked to their account and `resume` may be left out to use the saved one.
+     */
+    apply: (slug, { name, email, phone, resume }, { asCandidate = false } = {}) =>
+      upload(`/public/jobs/${slug}/apply`, { name, email, phone, resume }, { auth: asCandidate ? 'optional' : false }),
     journey: (token) => request(`/public/applications/${token}`, open),
     assessment: (token) => request(`/public/applications/${token}/assessment`, open),
     submitAssessment: (token, answers) => post(`/public/applications/${token}/assessment`, { answers }, open),
@@ -67,7 +72,29 @@ export const api = {
     liveJobs: (params) => request(`/public/live-jobs${queryOf(params)}`, open),
     liveJob: (id) => request(`/public/live-jobs/${encodeURIComponent(id)}`, open),
     /** `target` is one of `{live_job_id}`, `{job_slug}` or `{description}`. */
-    resumeMatch: (resume, target) =>
-      request('/public/resume-match', { method: 'POST', form: formOf({ resume, ...target }), ...open }),
+    resumeMatch: (resume, target) => upload('/public/resume-match', { resume, ...target }, open),
+    resumeQuality: (resume) => upload('/public/resume-quality', { resume }, open),
+  },
+
+  /** The signed-in candidate's own account. */
+  me: {
+    profile: () => request('/me/profile'),
+    updateProfile: (fields) => patch('/me/profile', fields),
+    putResume: (resume) => request('/me/resume', { method: 'PUT', form: formOf({ resume }) }),
+    removeResume: () => remove('/me/resume'),
+    applications: () => request('/me/applications'),
+    savedJobs: () => request('/me/saved-jobs'),
+    saveJob: (job) => post('/me/saved-jobs', job),
+    unsaveJob: (id) => remove(`/me/saved-jobs/${id}`),
+    /** Fit check with the saved resume; `target` as in `public.resumeMatch`. 409 `no_resume` without one. */
+    resumeMatch: (target) => post('/me/resume-match', target),
+  },
+
+  admin: {
+    overview: () => request('/admin/overview'),
+    users: (params) => request(`/admin/users${queryOf(params)}`),
+    updateUser: (id, fields) => patch(`/admin/users/${id}`, fields),
+    jobs: (params) => request(`/admin/jobs${queryOf(params)}`),
+    updateJob: (id, fields) => patch(`/admin/jobs/${id}`, fields),
   },
 };

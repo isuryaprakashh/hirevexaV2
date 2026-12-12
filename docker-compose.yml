@@ -27,8 +27,12 @@ services:
       FLASK_DEBUG: "False"
       FLASK_HOST: 0.0.0.0
       FLASK_PORT: "5001"
-      # SQLite database lives on the backend-data volume.
-      DATA_DIR: /data
+      # MongoDB connection string (Atlas or your own server). Required.
+      MONGODB_URI: ${MONGODB_URI:?Set MONGODB_URI in the .env file next to docker-compose.yml}
+      MONGODB_DB: ${MONGODB_DB:-hirevexa}
+      # Optional: creates this admin account on first start.
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       # nginx is the single proxy in front; needed for per-visitor rate limits.
       TRUSTED_PROXY_COUNT: "1"
       # Used for candidate links in emails and as the allowed browser origin.
@@ -46,8 +50,6 @@ services:
       SMTP_USERNAME: ${SMTP_USERNAME:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-}
-    volumes:
-      - backend-data:/data
     expose:
       - "5001"
     depends_on:
@@ -79,4 +81,3 @@ services:
 
 volumes:
   ollama-models:
-  backend-data:

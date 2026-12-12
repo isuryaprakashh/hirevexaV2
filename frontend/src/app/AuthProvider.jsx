@@ -2,36 +2,42 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { api } from '@/lib/api/endpoints';
 import { tokenStore, UNAUTHORIZED_EVENT } from '@/lib/api/client';
+import { usePaths } from '@/lib/paths';
+import { setDemoRole } from '@/demo/role';
 import { ErrorState } from '@/components/shared/states';
 import { Spinner } from '@/components/ui/button';
 import { AuthContext, useAuth } from './auth-context';
 
+const ANON = { status: 'anon', user: null };
+const LOADING = { status: 'loading', user: null };
+
 /**
- * Holds the signed-in recruiter. Used as a layout route.
- * With `demo`, the mock API answers /auth/me with the demo recruiter, so the
- * tree below is signed in without a token.
+ * Holds the signed-in user (recruiter, candidate or admin). Used as a layout
+ * route; `children` render above the outlet, inside the context.
+ * With `demo`, the mock API answers /auth/me with the current demo account, so
+ * the tree below is signed in without a token.
  */
-export function AuthProvider({ demo = false }) {
-  const [session, setSession] = useState(() => ({ status: demo || tokenStore.get() ? 'loading' : 'anon', user: null }));
+export function AuthProvider({ demo = false, children }) {
+  const [session, setSession] = useState(() => (demo || tokenStore.get() ? LOADING : ANON));
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!demo && !tokenStore.get()) {
-      setSession({ status: 'anon', user: null });
+      setSession(ANON);
       return undefined;
     }
     let cancelled = false;
-    setSession({ status: 'loading', user: null });
+    setSession(LOADING);
     api.auth.me().then(
       ({ user }) => { if (!cancelled) setSession({ status: 'authed', user }); },
-      (error) => { if (!cancelled) setSession({ status: error.status === 0 ? 'error' : 'anon', user: null }); }
+      (error) => { if (!cancelled) setSession(error.status === 0 ? { status: 'error', user: null } : ANON); }
     );
     return () => { cancelled = true; };
   }, [demo, attempt]);
 
-  // The API client clears the token on a 401; this drops the user so RequireAuth sends them to /login.
+  // The API client clears the token when the server ends the session; this drops the user so the guard sends them to /login.
   useEffect(() => {
-    const onUnauthorized = () => setSession({ status: 'anon', user: null });
+    const onUnauthorized = (event) => setSession({ ...ANON, reason: event.detail?.code });
     window.addEventListener(UNAUTHORIZED_EVENT, onUnauthorized);
     return () => window.removeEventListener(UNAUTHORIZED_EVENT, onUnauthorized);
   }, []);
@@ -39,6 +45,7 @@ export function AuthProvider({ demo = false }) {
   const accept = useCallback(({ token, user }) => {
     tokenStore.set(token);
     setSession({ status: 'authed', user });
+    return user;
   }, []);
 
   const value = useMemo(() => ({
@@ -48,25 +55,47 @@ export function AuthProvider({ demo = false }) {
     signOut: async () => {
       await api.auth.logout().catch(() => {});
       tokenStore.clear();
-      setSession({ status: 'anon', user: null });
+      setSession(ANON);
     },
+    updateUser: (changes) => setSession((current) => (current.user ? { ...current, user: { ...current.user, ...changes } } : current)),
     retry: () => setAttempt((count) => count + 1),
-  }), [session, accept]);
+    switchDemoRole: demo
+      ? (role) => {
+        setDemoRole(role);
+        setSession(LOADING);
+        setAttempt((count) => count + 1);
+      }
+      : null,
+  }), [session, accept, demo]);
 
   return (
     <AuthContext.Provider value={value}>
+      {children}
       <Outlet />
     </AuthContext.Provider>
   );
 }
 
-/** Renders its children for a signed-in recruiter; otherwise sends them to /login and remembers where they were going. */
-export function RequireAuth({ children }) {
-  const { status, retry } = useAuth();
+/**
+ * Renders its children for a signed-in user with `role`.
+ * Signed out: to /login, remembering where they were going. Another role: to
+ * that role's own home. In the demo there is nothing to protect, so opening
+ * another area simply signs in as that area's demo account.
+ */
+export function RequireRole({ role, children }) {
+  const { status, user, reason, retry, switchDemoRole } = useAuth();
   const location = useLocation();
+  const paths = usePaths();
+  const wrongRole = status === 'authed' && user.role !== role;
+  const swapping = wrongRole && Boolean(switchDemoRole);
 
-  if (status === 'authed') return children;
-  if (status === 'anon') return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
+  useEffect(() => {
+    if (swapping) switchDemoRole(role);
+  }, [swapping, switchDemoRole, role]);
+
+  if (status === 'authed' && !wrongRole) return children ?? <Outlet />;
+  if (wrongRole && !swapping) return <Navigate to={paths.homeFor(user.role)} replace />;
+  if (status === 'anon') return <Navigate to="/login" replace state={{ from: location.pathname + location.search, reason }} />;
   return (
     <div className="flex min-h-dvh items-center justify-center bg-white p-6">
       {status === 'error' ? (

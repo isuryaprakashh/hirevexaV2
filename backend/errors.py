@@ -49,3 +49,21 @@ class Conflict(AppError):
 
     status = 409
     code = "conflict"
+
+
+class Forbidden(AppError):
+    """Signed in, but the route belongs to another role."""
+
+    status = 403
+    code = "forbidden"
+
+    def __init__(self, message: str = "Your account cannot do this", **kwargs):
+        super().__init__(message, **kwargs)
+
+
+class AccountDisabled(AppError):
+    status = 403
+    code = "account_disabled"
+
+    def __init__(self, message: str = "This account has been disabled", **kwargs):
+        super().__init__(message, **kwargs)
