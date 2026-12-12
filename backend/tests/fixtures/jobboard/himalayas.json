@@ -1,0 +1,125 @@
+{
+ "comments": "21/08/2026: Cursor pagination is now available and is the preferred way to page through the feed. Pass the nextCursor value from each response back as ?cursor=. It is faster than offset and will never return the same job twice. The offset parameter is deprecated and will be removed in a future release. 13/03/2026: The API has been updated to include the companySlug field in the response.",
+ "updatedAt": 1797057986,
+ "offset": 0,
+ "limit": 20,
+ "totalCount": 122858,
+ "nextCursor": "MjAyNi0xMi0xMlQwNjozOTozMC40NzkzODhafDI2MzYxNDk",
+ "jobs": [
+  {
+   "title": "Advanced Specialist Project Management, Go-To-Market",
+   "excerpt": "Overview US Higher Education sellers increasingly bring products to market that are built and owned by other Pearson business.",
+   "companyName": "Pearson",
+   "companySlug": "pearson",
+   "companyLogo": "https://cdn-images.himalayas.app/h5mspzj4zl9sh34td2iu3088ozpi",
+   "employmentType": "Full Time",
+   "minSalary": 65000,
+   "maxSalary": 80000,
+   "salaryPeriod": "annual",
+   "seniority": [
+    "Mid-level"
+   ],
+   "currency": "USD",
+   "locationRestrictions": [
+    "United States"
+   ],
+   "timezoneRestrictions": [
+    -10,
+    -9,
+    -8,
+    -7,
+    -6,
+    -5,
+    14
+   ],
+   "categories": [
+    "Project-Manager",
+    "Product-Launch-Manager",
+    "GTM-Operations-Manager",
+    "Sales-Enablement-Manager"
+   ],
+   "parentCategories": [
+    "Operations"
+   ],
+   "description": "<h3>Overview</h3><p>US Higher Education sellers increasingly bring products to market that are built and owned by other <a href=\"https://himalayas.app/companies/pearson\">Pearson</a> business.<strong>The Advanced Specialist, GTM Readiness </strong>\u2013 Partner Business Unit Products makes sure sellers are prepared and confident selling these solutions. Examples include Certiport, eDynamic Learning, English Language Learning, Career Studio, and NCCER/Brady.</p><p>Reporting to the Director of GTM Readiness, this role is the single point of coordination between US HE Sales and partner business units. It makes sure Sales has a clear view of what partner teams are building and when, and that partner teams hear what is resonating in market.</p><p>Readiness for US Higher Education products is owned by the Higher Education GTM Readiness lead. This role partners closely with that lead so that sellers get one consistent readiness experience across all of the products they sell.</p><h3>Key Responsibilities</h3><h3><em>1. GTM Program Execution</em></h3><ul><li>Own day-to-day execution for GTM programs, including selling seasons, product launches, and strategic sales initiatives.</li></ul><ul><li>Own and maintain readiness tracking systems (e.g. Asana, Smartsheet, Excel) for cross-functional tasks, dependencies, and deadlines.</li></ul><h3>2. <em>Program Planning &amp; Execution</em>\n</h3><ul><li>Scope partner-product launches, selling seasons, and initiatives into working-backwards plans with milestones, dependencies, and owners, and present them for leadership sign-off.</li></ul><ul><li>Own and maintain readiness tracking (e.g., Asana, Smartsheet) for partner-product work.</li></ul><ul><li>Run cross-functional meeting cadences, document decisions and action items, and drive follow-up ",
+   "pubDate": 1797057986,
+   "expiryDate": 1802241985,
+   "applicationLink": "https://himalayas.app/companies/pearson/jobs/advanced-specialist-project-management-go-to-market?utm_source=api",
+   "guid": "https://himalayas.app/companies/pearson/jobs/advanced-specialist-project-management-go-to-market"
+  },
+  {
+   "title": "Senior Client Solutions Manager -  ChatGPT Ads",
+   "excerpt": "About Uplift Uplift is a dynamic agency specializing in global talent search, covering EMEA, LATAM, USA, and APAC.",
+   "companyName": "Uplift People Consulting",
+   "companySlug": "uplift-people-consulting",
+   "companyLogo": "https://cdn-images.himalayas.app/ulz524xz5gjk779obv7tm4ntv42c",
+   "employmentType": "Full Time",
+   "minSalary": null,
+   "maxSalary": null,
+   "salaryPeriod": "annual",
+   "seniority": [
+    "Senior"
+   ],
+   "currency": null,
+   "locationRestrictions": [
+    "Dominican Republic"
+   ],
+   "timezoneRestrictions": [
+    -4
+   ],
+   "categories": [
+    "Client-Solutions-Manager",
+    "Account-Manager",
+    "Digital-Advertising-Manager",
+    "Advertising-Account-Executive"
+   ],
+   "parentCategories": [
+    "Sales"
+   ],
+   "description": "<h3>About Uplift</h3><p>Uplift is a dynamic agency specializing in global talent search, covering EMEA, LATAM, USA, and APAC. With successful placements in 60 countries, we combine speed and cutting-edge technology to source top executive and mid-senior talent across various functions. Our innovative approach integrates global networks, AI, and advanced recruitment tools. Beyond recruitment, we engage with our audience through our podcast, newsletter, and webinars, ensuring we stay at the forefront of talent acquisition and global HR trends.</p><h3>About Our Client</h3><p>Our client is a leading global digital advertising company operating in over 130 markets worldwide. Through partnerships with nearly 60 major digital platforms, the company helps businesses expand their reach and maximize advertising opportunities. With a strong international presence and a dynamic, multicultural environment, they offer exciting career opportunities for professionals looking to grow in the digital advertising industry.</p><p>As a <strong>Senior Client Solutions Manager</strong>, you are our clients' trusted expert on marketing and product, the person they turn to for guidance. You will build real influence with our clients and work directly with them to drive revenue through your expertise, advising on everything from campaign planning to execution.</p><p>Your goal is to help clients reach their marketing objectives, make every dollar of ad spend more profitable, and grow their investment with us over time.</p><p>What You Will Do</p><ul>\n<li>Manage and grow relationships with business clients, acting as their primary point of contact and advisor.</li>\n<li>Identify and execute upsell opportunities before, during and after campaigns to grow client budgets.</li>\n<li>Onboard clients, from ",
+   "pubDate": 1797057970,
+   "expiryDate": 1802241970,
+   "applicationLink": "https://himalayas.app/companies/uplift-people-consulting/jobs/senior-client-solutions-manager-chatgpt-ads?utm_source=api",
+   "guid": "https://himalayas.app/companies/uplift-people-consulting/jobs/senior-client-solutions-manager-chatgpt-ads"
+  },
+  {
+   "title": "Senior Total Rewards Analyst - Remote (East Coast)",
+   "excerpt": "Job Title Senior Total Rewards Analyst - Remote (East Coast) Location(s) US Remote - CT, US Remote - DE, US Remote - MA, US Remote - ME, US Remote - NH, US Remote - NJ, US Remote - NY, US Remote - PA, US Remote - RI, US Remote - VT About Us Revvity is a developer and provider of end-to-end solutions designed to help scientists, researchers, and clinicians solve the world\u2019s greatest health challenges.",
+   "companyName": "Revvity",
+   "companySlug": "revvity",
+   "companyLogo": "https://cdn-images.himalayas.app/lkefgnt4k7yd9m4illuccpz1idsb",
+   "employmentType": "Full Time",
+   "minSalary": 79000,
+   "maxSalary": 100000,
+   "salaryPeriod": "annual",
+   "seniority": [
+    "Senior"
+   ],
+   "currency": "USD",
+   "locationRestrictions": [
+    "United States"
+   ],
+   "timezoneRestrictions": [
+    -10,
+    -9,
+    -8,
+    -7,
+    -6,
+    -5,
+    14
+   ],
+   "categories": [
+    "Total-Rewards-Analyst",
+    "Compensation-Analyst",
+    "Benefits-Analyst",
+    "Benefits-And-Compensation-Specialist"
+   ],
+   "parentCategories": [],
+   "description": "<h3>Job Title</h3><p>Senior Total Rewards Analyst - Remote (East Coast)</p><h3>Location(s)</h3><p>US Remote - CT, US Remote - DE, US Remote - MA, US Remote - ME, US Remote - NH, US Remote - NJ, US Remote - NY, US Remote - PA, US Remote - RI, US Remote - VT</p><h3>About Us</h3><p><a href=\"https://himalayas.app/companies/revvity\">Revvity</a> is a developer and provider of end-to-end solutions designed to help scientists, researchers, and clinicians solve the world\u2019s greatest health challenges. We pair the enthusiasm of an industry disruptor with the experience of a longtime leader. Our team of 11,000+ colleagues from around the globe are vital to our success and the reason we\u2019re able to push boundaries in pursuit of better human health.</p><p>Find your future at <a href=\"https://himalayas.app/companies/revvity\">Revvity</a></p><p>If you are seeking a meaningful, impactful, and stimulating career, look no further. This is a <strong>Senior Total Rewards Analyst</strong> role that will be split between benefits and compensation responsibilities for North America (US and Canada).</p><p>The benefits responsibilities will have a particular focus on retirement, savings, and financial well-being plans and programs, such as 401(k), pension, RPP and RSP, Non Qualified / Deferred Compensation Plans, Health Savings Accounts (HSA), Flexible Spending Accounts (FSA), and other related-benefits.</p><p>This position is also responsible for partnering with the Regional Rewards Leader for N. America to administer compensation plans and programs, provide guidance to HR and managers, and perform compensation-related activities, such as job evaluation / mapping, market pricing, salary adjustments, variable pay, and equity plan administration. This role supports the overall Total Rewards Global ",
+   "pubDate": 1797057970,
+   "expiryDate": 1802241969,
+   "applicationLink": "https://himalayas.app/companies/revvity/jobs/senior-total-rewards-analyst-remote-east-coast?utm_source=api",
+   "guid": "https://himalayas.app/companies/revvity/jobs/senior-total-rewards-analyst-remote-east-coast"
+  }
+ ]
+}

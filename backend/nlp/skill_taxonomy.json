@@ -1,0 +1,68 @@
+{
+  "programming_languages": [
+    "python", "javascript", "typescript", "java", "c++", "c#",
+    "go", "rust", "ruby", "php", "swift", "kotlin",
+    "scala", "r", "matlab", "perl", "objective-c", "dart",
+    "lua", "haskell", "elixir", "clojure", "groovy", "shell",
+    "bash", "powershell", "sql", "html", "css", "sass",
+    "less"
+  ],
+  "frameworks": [
+    "react", "angular", "vue", "svelte", "next.js", "nuxt.js",
+    "express", "django", "flask", "fastapi", "spring", "spring boot",
+    "rails", "laravel", "asp.net", ".net", "node.js", "nest.js",
+    "gatsby", "remix", "ember", "backbone", "jquery", "bootstrap",
+    "tailwind", "material ui", "ant design", "chakra ui"
+  ],
+  "databases": [
+    "mysql", "postgresql", "mongodb", "redis", "elasticsearch", "cassandra",
+    "dynamodb", "firebase", "sqlite", "oracle", "sql server", "mariadb",
+    "couchdb", "neo4j", "influxdb", "memcached", "cockroachdb"
+  ],
+  "cloud_platforms": [
+    "aws", "azure", "gcp", "google cloud", "heroku", "digitalocean",
+    "vercel", "netlify", "cloudflare", "ibm cloud", "oracle cloud", "alibaba cloud"
+  ],
+  "devops": [
+    "docker", "kubernetes", "jenkins", "gitlab ci", "github actions", "terraform",
+    "ansible", "puppet", "chef", "circleci", "travis ci", "argo cd",
+    "helm", "vagrant", "prometheus", "grafana", "nagios", "datadog",
+    "new relic", "splunk", "elk stack", "ci/cd", "linux", "microservices",
+    "kafka", "rabbitmq", "nginx"
+  ],
+  "data_science": [
+    "machine learning", "deep learning", "natural language processing", "computer vision", "data analysis", "data engineering",
+    "data mining", "statistics", "pandas", "numpy", "scipy", "scikit-learn",
+    "tensorflow", "pytorch", "keras", "opencv", "nltk", "spacy",
+    "hugging face", "tableau", "power bi", "apache spark", "hadoop", "airflow",
+    "mlflow", "dbt", "llm", "rag", "langchain", "prompt engineering",
+    "vector database"
+  ],
+  "tools": [
+    "git", "github", "gitlab", "bitbucket", "jira", "confluence",
+    "slack", "trello", "asana", "figma", "sketch", "adobe xd",
+    "postman", "swagger", "graphql", "rest api", "grpc", "webpack",
+    "vite", "babel", "eslint", "prettier", "npm", "yarn",
+    "pip", "maven", "gradle", "make", "cmake"
+  ],
+  "soft_skills": [
+    "leadership", "communication", "teamwork", "problem solving", "critical thinking", "project management",
+    "agile", "scrum", "kanban", "mentoring", "presentation", "negotiation",
+    "time management", "adaptability", "collaboration", "stakeholder management", "cross-functional"
+  ],
+  "certifications": [
+    "aws certified", "azure certified", "google certified", "pmp", "scrum master", "cissp",
+    "ceh", "comptia", "oracle certified", "cisco certified", "ccna", "ccnp",
+    "itil", "six sigma", "togaf", "kubernetes certified", "ckad", "cka",
+    "terraform certified", "databricks certified"
+  ],
+  "security": [
+    "cybersecurity", "penetration testing", "vulnerability assessment", "siem", "soc", "incident response",
+    "encryption", "oauth", "jwt", "ssl", "tls", "firewall",
+    "ids", "ips", "sast", "dast"
+  ],
+  "mobile": [
+    "android", "ios", "react native", "flutter", "xamarin", "ionic",
+    "cordova", "swift ui", "jetpack compose"
+  ]
+}

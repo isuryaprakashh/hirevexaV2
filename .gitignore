@@ -1,0 +1,42 @@
+# Dependencies
+node_modules/
+a2/node_modules/
+a2-backend/venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# Environment Variables
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+a2/.env
+a2-backend/.env
+
+# Build outputs
+dist/
+build/
+a2/dist/
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# IDEs
+.vscode/
+.idea/
+
+# Backend uploads/logs
+a2-backend/uploads/
+a2-backend/logs/
+*.log
+
+# Temp files
+*.tmp
+*.swp
+
+# Local tooling
+.claude/

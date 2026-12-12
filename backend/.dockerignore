@@ -1,0 +1,26 @@
+# Secrets and local configuration never go into the image.
+.env
+.env.*
+!.env.example
+
+# Python artefacts
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+venv/
+.venv/
+
+# Not needed at runtime
+tests/
+requirements-dev.txt
+*.md
+Dockerfile
+.dockerignore
+.git
+.gitignore
+uploads/
+logs/
+instance/
+*.log
