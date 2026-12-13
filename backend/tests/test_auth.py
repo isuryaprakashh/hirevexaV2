@@ -1,10 +1,8 @@
 """Accounts, bearer tokens and ownership isolation."""
+import re
 from datetime import timedelta
 
-from sqlalchemy import select, update
-
-from db import AuthToken, User, session_scope
-from db.models import utcnow
+from db.documents import utcnow
 from tests.conftest import apply, application_id_for, create_job, register, resume_upload
 
 
@@ -17,19 +15,22 @@ def test_register_returns_token_and_user(client):
     assert set(body) == {"token", "user"}
     assert body["user"] == {
         "id": body["user"]["id"], "name": "Ada Recruiter", "email": "ada@example.com", "company": "Northwind",
+        "role": "recruiter", "created_at": body["user"]["created_at"],
     }
     assert body["user"]["id"].startswith("u_")
+    assert re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", body["user"]["created_at"])
     me = client.get("/api/auth/me", headers={"Authorization": f"Bearer {body['token']}"})
     assert me.get_json() == {"user": body["user"]}
 
 
-def test_passwords_are_hashed_and_tokens_are_stored_hashed(client):
+def test_passwords_are_hashed_and_tokens_are_stored_hashed(client, database):
     token = register(client)["Authorization"].split()[1]
-    with session_scope() as session:
-        user = session.scalars(select(User)).one()
-        stored = session.scalars(select(AuthToken)).one()
-    assert "correct horse" not in user.password_hash and user.password_hash.startswith(("scrypt:", "pbkdf2:"))
-    assert stored.token_hash != token and len(stored.token_hash) == 64
+    user = database["users"].find_one()
+    stored = database["auth_tokens"].find_one()
+    assert database["users"].count_documents({}) == 1 and database["auth_tokens"].count_documents({}) == 1
+    assert "correct horse" not in user["password_hash"] and user["password_hash"].startswith(("scrypt:", "pbkdf2:"))
+    assert stored["token_hash"] != token and len(stored["token_hash"]) == 64
+    assert user["_id"].startswith("u_") and user["email_lower"] == "ada@example.com"
 
 
 def test_register_validation(client):
@@ -66,11 +67,11 @@ def test_logout_revokes_only_that_token(client):
     assert client.get("/api/auth/me", headers={"Authorization": f"Bearer {second_token}"}).status_code == 200
 
 
-def test_tokens_expire_after_seven_days(client, auth):
-    with session_scope() as session:
-        token = session.scalars(select(AuthToken)).one()
-        assert timedelta(days=6, hours=23) < token.expires_at - utcnow() <= timedelta(days=7)
-        session.execute(update(AuthToken).values(expires_at=utcnow() - timedelta(seconds=1)))
+def test_tokens_expire_after_seven_days(client, auth, database):
+    token = database["auth_tokens"].find_one()
+    assert timedelta(days=6, hours=23) < token["expires_at"] - utcnow() <= timedelta(days=7)
+    # Expired but not yet removed by the TTL monitor (which runs about once a minute).
+    database["auth_tokens"].update_many({}, {"$set": {"expires_at": utcnow() - timedelta(seconds=1)}})
     response = client.get("/api/auth/me", headers=auth)
     assert response.status_code == 401 and response.get_json()["error"]["code"] == "unauthorized"
 

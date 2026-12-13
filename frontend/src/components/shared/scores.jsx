@@ -42,7 +42,7 @@ export function ScoreRing({ score, size = 72, label = 'Score', className }) {
       <span
         aria-hidden="true"
         className={cn(
-          'absolute inset-0 flex items-center justify-center font-display font-extrabold tracking-tight tabular-nums',
+          'absolute inset-0 flex items-center justify-center font-display font-light tracking-[-0.04em] tabular-nums',
           known ? 'text-gray-900' : 'text-gray-400'
         )}
         style={{ fontSize: Math.round(size * 0.32) }}
@@ -78,9 +78,9 @@ export function ScoreBar({ label, value, pendingText = 'Not yet', className }) {
       <div className="flex items-baseline justify-between gap-3">
         <span className="text-sm text-gray-600">{label}</span>
         {value != null ? (
-          <span className={cn('font-display text-base font-bold tabular-nums', TONE_TEXT[tone])}>{value}</span>
+          <span className={cn('font-display text-lg font-light tracking-[-0.025em] tabular-nums', TONE_TEXT[tone])}>{value}</span>
         ) : (
-          <span className="text-[13px] text-gray-400">{pendingText}</span>
+          <span className="text-[13px] text-gray-600">{pendingText}</span>
         )}
       </div>
       <Meter value={value} tone={tone} className="mt-2" />
@@ -106,10 +106,10 @@ export function SubScores({ scores, className }) {
         return (
           <div key={key} className="min-w-0">
             <div className="flex items-baseline gap-1.5">
-              <span className={cn('text-[13px] font-semibold tabular-nums', value != null ? 'text-gray-900' : 'text-gray-400')}>
+              <span className={cn('text-[13px] font-medium tabular-nums', value != null ? 'text-gray-900' : 'text-gray-400')}>
                 {value != null ? value : '–'}
               </span>
-              <span className="truncate text-[11px] text-gray-500 @4xl:sr-only">{label}</span>
+              <span className="truncate text-[11px] text-gray-600 @4xl:sr-only">{label}</span>
               {value == null && <span className="sr-only">not available yet</span>}
             </div>
             <Meter value={value} className="mt-1.5" />

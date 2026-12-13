@@ -41,7 +41,7 @@ function Stepper({ steps }) {
       {items.map((item, index) => (
         <li key={item.label} aria-current={item.state === 'current' ? 'step' : undefined} className="min-w-0">
           <div className={cn('h-1 rounded-full', item.state === 'upcoming' ? 'bg-gray-200' : 'bg-emerald-600', item.state === 'current' && 'opacity-50')} />
-          <p className={cn('mt-2.5 flex items-center gap-1.5 text-xs leading-tight sm:text-sm', item.state === 'upcoming' ? 'text-gray-400' : 'font-medium text-gray-900')}>
+          <p className={cn('mt-2.5 flex items-center gap-1.5 text-xs leading-tight sm:text-sm', item.state === 'upcoming' ? 'text-gray-600' : 'font-medium text-gray-900')}>
             {item.state === 'done'
               ? <Check aria-hidden="true" className="size-4 shrink-0 text-emerald-600 max-sm:hidden" />
               : <span aria-hidden="true" className="tabular-nums max-sm:hidden">{index + 1}.</span>}
@@ -50,7 +50,7 @@ function Stepper({ steps }) {
             <span className="max-sm:sr-only">{item.label}</span>
             <span className="sr-only">{item.state === 'done' ? '(completed)' : item.state === 'current' ? '(current step)' : '(not started)'}</span>
           </p>
-          {item.note && <p className="mt-0.5 text-xs text-gray-500">{item.note}</p>}
+          {item.note && <p className="mt-0.5 text-xs text-gray-600">{item.note}</p>}
         </li>
       ))}
     </ol>
@@ -61,7 +61,7 @@ function Done({ journey }) {
   const paths = usePaths();
   return (
     <FadeIn className="max-w-xl">
-      <h2 className="font-display text-2xl font-extrabold tracking-tight">Thank you, {journey.candidate_name.split(' ')[0]}. You are all done.</h2>
+      <h2 className="font-display text-3xl font-light tracking-[-0.04em]">Thank you, {journey.candidate_name.split(' ')[0]}. You are all done.</h2>
       <p className="mt-3 text-[15px] leading-relaxed text-gray-600">
         Your application, assessment and interview for {journey.job.title} have been sent to the hiring team at {journey.job.company}. They will contact you by email about next steps. There is nothing more you need to do here.
       </p>
@@ -109,7 +109,7 @@ export function JourneyPage() {
   return (
     <div className="mx-auto max-w-3xl">
       <p className="text-sm text-gray-600">{journey.job.company}</p>
-      <h1 className="mt-1 font-display text-2xl font-extrabold tracking-tight sm:text-3xl">{journey.job.title}</h1>
+      <h1 className="mt-1 font-display text-3xl font-light tracking-[-0.04em] sm:text-4xl">{journey.job.title}</h1>
       <p className="mt-2 text-[15px] text-gray-600">
         {screen === 'done'
           ? `Application from ${journey.candidate_name}`
@@ -118,7 +118,7 @@ export function JourneyPage() {
 
       <div className="mt-8"><Stepper steps={journey.steps} /></div>
 
-      <div className="mt-10 border-t border-gray-200 pt-10">
+      <div className="mt-10 border-t border-gray-200/70 pt-10">
         {screen === 'assessment' && <AssessmentStep token={token} onJourney={onJourney} />}
         {screen === 'interview-intro' && (
           <InterviewIntro token={token} questionCount={journey.interview?.question_count} onJourney={onJourney} />

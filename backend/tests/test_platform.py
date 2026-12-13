@@ -1,19 +1,17 @@
 """Cross-cutting behaviour: error shapes, health, CORS, rate limiting, the
 database set-up and the seed script."""
-import tempfile
-import threading
-from pathlib import Path
+import logging
 
+import pymongo
 import pytest
-from sqlalchemy import func, select, text
 
 import db
 from config import Config
-from db import Application, Job, User, session_scope
-from db.engine import SCHEMA_VERSION, get_engine
-from db.models import SchemaInfo
+from db.client import validate_uri
+from db.indexes import INDEXES
+from db.repositories import DuplicateError, applications, jobs, users
 from security.rate_limit import RateLimiter
-from tests.conftest import SAMPLE_JOB, apply, create_job, resume_upload
+from tests.conftest import SAMPLE_JOB, apply, create_job, resume_upload, sign_in
 
 
 def error_of(response):
@@ -66,6 +64,7 @@ def test_health_reports_the_configured_engines(client):
         "status": "ok",
         "llm": {"provider": "ollama", "model": Config.OLLAMA_MODEL},
         "embeddings": {"provider": "ollama", "model": "nomic-embed-text"},
+        "database": {"ok": True},
     }
 
 
@@ -147,89 +146,115 @@ def test_public_write_routes_and_resume_match_are_rate_limited(client, auth, mon
 
 
 # ------------------------------------------------------------------ database
-@pytest.fixture
-def database_file():
-    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as directory:
-        yield Path(directory) / "data" / "test.db"
+SECRET_URI = "mongodb+srv://owner:Sup3rSecret@cluster0.example.mongodb.net/"
+
+
+def test_every_index_is_created_once_and_idempotently(client, database):
+    assert db.init_db() and db.init_db()                        # a warm start changes nothing
+    for spec in INDEXES:
+        info = database[spec.collection].index_information()
+        assert spec.name in info, spec.name
+        assert [tuple(key) for key in info[spec.name]["key"]] == spec.keys
+        for option, value in spec.options.items():
+            assert info[spec.name].get(option) == value, (spec.name, option)
+    names = {spec.name for spec in INDEXES}
+    assert {"users_email_unique", "jobs_slug_unique", "applications_token_unique", "tokens_hash_unique",
+            "tokens_expiry_ttl", "applications_job_email_unique", "saved_jobs_user_kind_ref_unique",
+            "applications_job_stage", "applications_candidate", "applications_created"} <= names
+    assert database["auth_tokens"].index_information()["tokens_expiry_ttl"]["expireAfterSeconds"] == 0
+
+
+def test_unique_indexes_hold_the_data_rules(client, database):
+    users.create(name="A", email="a@example.com", password_hash="x", role="recruiter")
+    with pytest.raises(DuplicateError):
+        users.create(name="B", email="A@Example.com", password_hash="x", role="candidate")
+    owner = users.by_email("a@example.com")
+    job = jobs.create(owner["id"], "job-aaaa", {"title": "T", "description": "D",
+                                              "assessment": {"questions": []}, "interview_question_count": 3})
+    with pytest.raises(DuplicateError):
+        jobs.create(owner["id"], "job-aaaa", {"title": "T2", "description": "D",
+                                              "assessment": {"questions": []}, "interview_question_count": 3})
+    fields = {"job_id": job["id"], "name": "N", "phone": "", "resume_text": "t", "resume": {}}
+    applications.create(email="c@example.com", **fields)
+    with pytest.raises(DuplicateError):                          # a race past the friendly check
+        applications.create(email="c@example.com", **fields)
+    # Recruiter-added rows, with or without an email, are not the duplicate key.
+    applications.create(email="c@example.com", unique_email=False, **fields)
+    applications.create(email="", **fields)
+    applications.create(email="", **fields)
+    assert database["applications"].count_documents({}) == 4
+    stored = database["applications"].find_one({"email_lower": "c@example.com"})
+    assert stored["_id"].startswith("a_") and stored["created_at"].tzinfo is not None
+
+
+def test_repositories_never_hand_out_mongo_ids(client, auth):
+    job = create_job(client, auth)
+    apply(client, job["slug"])
+    for value in (users.by_email("ada@example.com"), jobs.get(job["id"]),
+                  applications.list_for_job(job["id"])[0]):
+        assert "_id" not in value and value["id"]
+
+
+@pytest.mark.parametrize("uri", ["", "mongodb+srv://owner:<db_password>@cluster0.example.mongodb.net/",
+                                 "postgres://owner:Sup3rSecret@db.example.com/x"])
+def test_unusable_connection_strings_are_refused_without_echoing_them(uri):
+    with pytest.raises(db.DatabaseConfigError) as raised:
+        validate_uri(uri)
+    message = str(raised.value)
+    assert "backend/.env" in message and "Sup3rSecret" not in message and "cluster0" not in message
+    if "<db_password>" in uri:
+        assert "placeholder <db_password>" in message
+
+
+def test_a_malformed_connection_string_is_a_config_error_without_the_secret(monkeypatch):
+    monkeypatch.setattr(Config, "MONGODB_URI", "mongodb://owner:Sup3r:Secret@cluster0.example.net/")
+    db.use_client(None)
+    with pytest.raises(db.DatabaseConfigError) as raised:
+        db.get_db()
+    assert "Sup3r" not in str(raised.value) and "not a valid MongoDB connection string" in str(raised.value)
+
+
+def test_startup_stops_with_a_friendly_message_for_the_placeholder(monkeypatch, caplog):
+    from app import create_app
+
+    monkeypatch.setattr(Config, "MONGODB_URI", "mongodb+srv://owner:<db_password>@cluster0.example.mongodb.net/")
+    db.use_client(None)
+    with caplog.at_level(logging.CRITICAL), pytest.raises(SystemExit):
+        create_app()
+    assert "still contains the placeholder <db_password>" in caplog.text
+    assert "cluster0" not in caplog.text and "owner" not in caplog.text
 
 
 @pytest.fixture
-def file_database(database_file):
-    engine = db.configure(f"sqlite:///{database_file.as_posix()}")
-    db.init_db()
-    yield engine
-    db.configure("sqlite://")                                   # releases the file before it is removed
+def unreachable_database():
+    """A real driver pointed at a port where nothing listens (fails in milliseconds)."""
+    client = pymongo.MongoClient(
+        "mongodb://127.0.0.1:9/", serverSelectionTimeoutMS=300, connectTimeoutMS=300, tz_aware=True,
+    )
+    db.use_client(client)
+    yield
+    client.close()
 
 
-def test_sqlite_runs_in_wal_mode_with_foreign_keys(file_database, database_file):
-    assert database_file.exists()                               # the directory is created on demand
-    with file_database.connect() as connection:
-        assert connection.execute(text("PRAGMA journal_mode")).scalar() == "wal"
-        assert connection.execute(text("PRAGMA foreign_keys")).scalar() == 1
-        indexes = {row[1] for table in ("users", "auth_tokens", "jobs", "applications")
-                   for row in connection.execute(text(f"PRAGMA index_list({table})"))}
-    assert {"ix_jobs_slug", "ix_applications_token", "ix_applications_job_id", "ix_auth_tokens_token_hash",
-            "ix_users_email", "ix_jobs_user_id"} <= indexes
+def test_an_unreachable_database_is_reported_not_fatal(client, unreachable_database, caplog):
+    from app import create_app
 
-
-def test_schema_version_is_recorded_and_checked(file_database):
-    with session_scope() as session:
-        assert session.scalars(select(SchemaInfo)).one().version == SCHEMA_VERSION
-    db.init_db()                                                # idempotent
-    with session_scope() as session:
-        session.scalars(select(SchemaInfo)).one().version = SCHEMA_VERSION + 1
-    with pytest.raises(RuntimeError, match="schema version"):
-        db.init_db()
-
-
-def test_concurrent_writers_do_not_fail(file_database):
-    """Request threads and background workers write at the same time."""
-    with session_scope() as session:
-        user = User(name="A", email="a@example.com", password_hash="x")
-        session.add(user)
-        session.flush()
-        job = Job(user_id=user.id, slug="job-aaaa", title="T", description="D",
-                  assessment={"time_limit_minutes": 20, "questions": []}, interview_question_count=3)
-        session.add(job)
-        session.flush()
-        job_id = job.id
-    errors = []
-
-    def worker(number):
-        try:
-            for index in range(15):
-                with session_scope() as session:
-                    session.scalar(select(func.count()).select_from(Application))   # read, then write
-                    session.add(Application(job_id=job_id, name=f"{number}-{index}", resume_text="text"))
-        except Exception as error:   # collected for the assertion below
-            errors.append(error)
-
-    threads = [threading.Thread(target=worker, args=(number,)) for number in range(8)]
-    for thread in threads:
-        thread.start()
-    for thread in threads:
-        thread.join()
-    assert errors == []
-    with session_scope() as session:
-        assert session.scalar(select(func.count()).select_from(Application)) == 120
-
-
-def test_engine_is_reused_and_sessions_roll_back_on_error(client):
-    assert get_engine() is get_engine()
-    with pytest.raises(RuntimeError):
-        with session_scope() as session:
-            session.add(User(name="A", email="rollback@example.com", password_hash="x"))
-            session.flush()
-            raise RuntimeError("abort")
-    with session_scope() as session:
-        assert session.scalar(select(func.count()).select_from(User)) == 0
+    with caplog.at_level(logging.ERROR):
+        assert db.init_db() is False
+        create_app()                                            # the process still starts
+    assert "Network Access" in caplog.text and "IP access list" in caplog.text
+    health = client.get("/api/health")
+    assert health.status_code == 200 and health.get_json()["database"] == {"ok": False}
+    for response in (client.get("/api/public/jobs"), client.post("/api/auth/login", json={
+            "email": "a@example.com", "password": "whatever1"})):
+        assert response.status_code == 503 and error_of(response) == "database_unavailable"
 
 
 # ---------------------------------------------------------------------- seed
 def test_seed_creates_a_usable_demo_account_without_any_model(client, monkeypatch):
     import requests
 
-    from scripts.seed import DEMO_EMAIL, seed
+    from scripts.seed import DEMO_CANDIDATE_EMAIL, DEMO_EMAIL, seed
 
     def no_network(*args, **kwargs):
         raise AssertionError("the seed script must not use the network")
@@ -237,13 +262,11 @@ def test_seed_creates_a_usable_demo_account_without_any_model(client, monkeypatc
     monkeypatch.setattr(requests.Session, "request", no_network)
     email, password = seed()
     assert email == DEMO_EMAIL and len(password) >= 8
-    email, password = seed(password="chosen-password")          # running it again resets the account
+    email, password = seed(password="chosen-password")          # running it again resets the accounts
 
-    login = client.post("/api/auth/login", json={"email": email, "password": password})
-    assert login.status_code == 200
-    headers = {"Authorization": f"Bearer {login.get_json()['token']}"}
+    headers = sign_in(client, email, password)
     overview = client.get("/api/overview", headers=headers).get_json()
-    assert overview["stats"] == {"open_jobs": 2, "candidates": 6, "awaiting_review": 1, "shortlisted": 1}
+    assert overview["stats"] == {"open_jobs": 2, "candidates": 8, "awaiting_review": 1, "shortlisted": 1}
     assert len(overview["jobs"]) == 3
     stages = {row["stage"] for row in overview["recent_applications"]}
     assert stages == {"applied", "assessed", "interviewed", "shortlisted", "rejected"}
@@ -254,3 +277,11 @@ def test_seed_creates_a_usable_demo_account_without_any_model(client, monkeypatc
     assert card["assessment"]["score"] is not None and card["interview"]["status"] == "completed"
     assert all(score is not None for score in card["scores"].values())
     assert len(client.get("/api/public/jobs").get_json()["jobs"]) == 2
+
+    candidate = sign_in(client, DEMO_CANDIDATE_EMAIL, password)
+    profile = client.get("/api/me/profile", headers=candidate).get_json()["profile"]
+    assert profile["resume"]["filename"] and profile["resume"]["quality"]["score"] > 0
+    mine = client.get("/api/me/applications", headers=candidate).get_json()["applications"]
+    assert len(mine) == 2 and {row["status"] for row in mine} == {"in_progress"}
+    assert len(client.get("/api/me/saved-jobs", headers=candidate).get_json()["saved"]) == 2
+

@@ -17,10 +17,10 @@ function Field({ label, hint, error, optional = false, className, children }) {
     <div className={cn("space-y-1.5", className)}>
       <Label htmlFor={id}>
         {label}
-        {optional && <span className="ml-1.5 font-normal text-gray-500">Optional</span>}
+        {optional && <span className="ml-1.5 font-normal text-gray-600">Optional</span>}
       </Label>
       {cloneElement(children, { id, "aria-invalid": error ? true : undefined, "aria-describedby": describedBy })}
-      {hint && !error && <p id={`${id}-hint`} className="text-[13px] text-gray-500">{hint}</p>}
+      {hint && !error && <p id={`${id}-hint`} className="text-[13px] text-gray-600">{hint}</p>}
       {error && <p id={`${id}-error`} className="text-[13px] text-rose-700">{error}</p>}
     </div>
   )

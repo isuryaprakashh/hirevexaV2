@@ -91,15 +91,60 @@ def int_arg(name: str, default: int, *, low: int, high: int) -> int:
         raise ValidationError(f"{name} must be a whole number") from None
 
 
+def choice_field(data: Mapping[str, object], name: str, choices: tuple[str, ...]) -> str:
+    """A field whose value must be one of ``choices``."""
+    value = data.get(name)
+    if value not in choices:
+        raise ValidationError(f"{name} must be one of: " + ", ".join(choices))
+    return value
+
+
+def choice_arg(name: str, choices: tuple[str, ...]) -> str | None:
+    """An optional query parameter restricted to ``choices`` (empty means "any")."""
+    value = request.args.get(name, "").strip()
+    if not value:
+        return None
+    if value not in choices:
+        raise ValidationError(f"{name} must be one of: " + ", ".join(choices))
+    return value
+
+
+def bool_field(data: Mapping[str, object], name: str) -> bool:
+    value = data.get(name)
+    if not isinstance(value, bool):
+        raise ValidationError(f"{name} must be true or false")
+    return value
+
+
+def search_arg(name: str) -> str:
+    """A free-text query parameter, whitespace collapsed and length-limited."""
+    value = " ".join(request.args.get(name, "").split())
+    if len(value) > Config.MAX_SEARCH_CHARS:
+        raise ValidationError(f"{name} is too long (max {Config.MAX_SEARCH_CHARS} characters)")
+    return value
+
+
+def has_upload(name: str = "resume") -> bool:
+    upload = request.files.get(name)
+    return upload is not None and bool(upload.filename)
+
+
+def uploaded_filename(name: str = "resume") -> str:
+    """The upload's file name without any path, for display only."""
+    raw = request.files[name].filename or ""
+    return single_line(raw.replace("\\", "/").rsplit("/", 1)[-1])[:Config.MAX_FILENAME_CHARS] or "resume"
+
+
 def uploaded_resume() -> ParsedResume:
     """Validate the uploaded ``resume`` file and return it parsed.
 
-    The upload is read from the request stream straight into text and is never
-    saved by this application. (Werkzeug may spool a large upload to an
-    anonymous temporary file, which is deleted when the request ends.)
+    The upload is read from the request stream straight into text; only the
+    candidate's own "save my resume" route keeps that text. (Werkzeug may
+    spool a large upload to an anonymous temporary file, which is deleted
+    when the request ends.)
     """
     upload = request.files.get("resume")
-    if upload is None or not upload.filename:
+    if not has_upload():
         raise ValidationError("A resume file is required")
     if not file_service.allowed_file(upload.filename):
         raise ValidationError("Unsupported file type. Use .txt, .pdf, or .docx")

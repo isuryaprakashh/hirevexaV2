@@ -18,7 +18,7 @@ from pymongo.errors import DuplicateKeyError
 from db.client import get_db
 from db.documents import ANALYSIS_PENDING, STAGES, Record, new_candidate_token, new_id, utcnow
 from db.indexes import APPLICATIONS
-from db.repositories._common import DuplicateError, record, records
+from db.repositories._common import DuplicateError, per_day, record, records
 
 _NEWEST_FIRST = [("created_at", -1)]
 # Lists need the three score fields only, never the embedded parts.
@@ -137,34 +137,11 @@ def update(application_id: str, fields: dict[str, Any]) -> Record | None:
     ))
 
 
-def advance_stage(application_id: str, from_stages: Iterable[str], to_stage: str) -> None:
-    """Move to ``to_stage`` only from one of ``from_stages``.
-
-    This is the automatic progression; a stage the recruiter chose is not in
-    ``from_stages`` and therefore kept.
-    """
-    _applications().update_one(
-        {"_id": application_id, "stage": {"$in": list(from_stages)}},
-        {"$set": {"stage": to_stage, "updated_at": utcnow()}},
-    )
-
-
 def finish_analysis(application_id: str, status: str, score: int | None, analysis: dict[str, Any]) -> None:
     """Store the background analysis next to the parser's fields under ``resume``."""
     changes: dict[str, Any] = {"analysis_status": status, "resume_score": score, "updated_at": utcnow()}
     changes.update({f"resume.{key}": value for key, value in analysis.items()})
     _applications().update_one({"_id": application_id}, {"$set": changes})
-
-
-def link_candidate(email: str, user_id: str) -> int:
-    """Attach every not-yet-linked application made with ``email`` to the account."""
-    return _applications().update_many(
-        {"email": email, "candidate_user_id": None}, {"$set": {"candidate_user_id": user_id}}
-    ).modified_count
-
-
-def unlink_candidate(user_id: str) -> None:
-    _applications().update_many({"candidate_user_id": user_id}, {"$set": {"candidate_user_id": None}})
 
 
 def delete(application_id: str) -> None:
@@ -186,14 +163,52 @@ def start_assessment_clock(application_id: str) -> datetime | None:
     return document["assessment_started_at"] if document else None
 
 
-def store_assessment(application_id: str, submission: dict[str, Any], score: int | None) -> bool:
+StageMove = tuple[tuple[str, ...], str]   # (from any of these stages, to this stage)
+
+
+def _set_once(
+    condition: dict[str, Any],
+    changes: dict[str, Any],
+    *,
+    advance: StageMove | None,
+    push: dict[str, Any] | None = None,
+) -> bool:
+    """Apply ``changes`` where ``condition`` holds, moving the stage in the same write.
+
+    The stage moves only from one of the ``advance`` source stages (a stage
+    the recruiter chose is kept), so that is tried as a first, stricter write;
+    when the stage is something else the second write applies ``changes``
+    alone. Each write is atomic, so of two racing requests exactly one wins.
+    """
+    update: dict[str, Any] = {"$set": {**changes, "updated_at": utcnow()}}
+    if push:
+        update["$push"] = push
+    attempts = [(condition, update)]
+    if advance:
+        from_stages, to_stage = advance
+        attempts.insert(0, (
+            {**condition, "stage": {"$in": list(from_stages)}},
+            {**update, "$set": {**update["$set"], "stage": to_stage}},
+        ))
+    for attempt_condition, attempt_update in attempts:
+        if _applications().find_one_and_update(attempt_condition, attempt_update, projection={"_id": 1}):
+            return True
+    return False
+
+
+def store_assessment(
+    application_id: str,
+    submission: dict[str, Any],
+    score: int | None,
+    *,
+    advance: StageMove,
+) -> bool:
     """Store the one submission. ``False`` when one is already stored."""
-    stored = _applications().find_one_and_update(
+    return _set_once(
         {"_id": application_id, "assessment": None},
-        {"$set": {"assessment": submission, "assessment_score": score, "updated_at": utcnow()}},
-        projection={"_id": 1},
+        {"assessment": submission, "assessment_score": score},
+        advance=advance,
     )
-    return stored is not None
 
 
 # ----------------------------------------------------------------- interview
@@ -229,24 +244,31 @@ def release_interview(application_id: str) -> None:
 def record_interview_turn(
     application_id: str,
     *,
+    answered_before: int,
     turn: dict[str, Any],
     next_question: str | None,
     status: str,
     score: int | None,
-) -> None:
-    """Append an answered turn, move to the next question and release the lock."""
-    _applications().update_one(
-        {"_id": application_id, "interview": {"$ne": None}},
+    advance: StageMove | None = None,
+) -> bool:
+    """Append an answered turn, move to the next question and release the lock.
+
+    ``answered_before`` is the number of turns the answer was given after: an
+    answer whose lock was taken over (its request was presumed dead) cannot
+    add a second turn for the same question. ``advance`` is given with the
+    last answer. ``False`` when nothing was written (deleted meanwhile, or the
+    turn was already recorded).
+    """
+    return _set_once(
+        {"_id": application_id, "interview.turns": {"$size": answered_before}},
         {
-            "$push": {"interview.turns": turn},
-            "$set": {
-                "interview.current_question": next_question,
-                "interview.status": status,
-                "interview_score": score,
-                "interview_busy_since": None,
-                "updated_at": utcnow(),
-            },
+            "interview.current_question": next_question,
+            "interview.status": status,
+            "interview_score": score,
+            "interview_busy_since": None,
         },
+        advance=advance,
+        push={"interview.turns": turn},
     )
 
 
@@ -276,6 +298,20 @@ def counts_by(field: str, values: Iterable[str]) -> dict[str, int]:
     return {row["_id"]: row["count"] for row in rows}
 
 
+def stage_totals() -> dict[str, int]:
+    """``{stage: number of applications}`` over every application, all stages present."""
+    totals = dict.fromkeys(STAGES, 0)
+    for row in _applications().aggregate([{"$group": {"_id": "$stage", "count": {"$sum": 1}}}]):
+        if row["_id"] in totals:
+            totals[row["_id"]] = row["count"]
+    return totals
+
+
 def count(created_since: datetime | None = None) -> int:
     condition = {"created_at": {"$gte": created_since}} if created_since else {}
     return _applications().count_documents(condition)
+
+
+def daily_counts(since: datetime) -> dict[str, int]:
+    """``{"YYYY-MM-DD": applications created that UTC day}`` from ``since`` on."""
+    return per_day(_applications(), since)

@@ -22,8 +22,8 @@ logging.basicConfig(
 )
 
 from api import register_api  # noqa: E402  (must follow logging setup)
-from db import init_db  # noqa: E402
-from services import application_service  # noqa: E402
+from db import DatabaseConfigError, DatabaseError, init_db  # noqa: E402
+from services import account_service, application_service  # noqa: E402
 
 logger = logging.getLogger(__name__)
 
@@ -46,11 +46,27 @@ def create_app() -> Flask:
         max_age=600,
     )
     register_api(app)
-    init_db()
-    # Analyses that were queued or running when the process last stopped.
-    requeued = application_service.resume_pending_analyses()
-    if requeued:
-        logger.info("Re-queued %d pending resume analyses", requeued)
+    try:
+        database_ready = init_db()
+    except DatabaseConfigError as error:
+        # A setup mistake, not an outage: stop with the fix, never the URI.
+        logger.critical("%s", error)
+        raise SystemExit(1) from None
+    if database_ready:
+        try:
+            account_service.bootstrap_admin()
+            # Analyses that were queued or running when the process last stopped.
+            requeued = application_service.resume_pending_analyses()
+        except DatabaseError as error:
+            logger.error("Startup tasks skipped, the database stopped answering (%s)", type(error).__name__)
+        else:
+            if requeued:
+                logger.info("Re-queued %d pending resume analyses", requeued)
+    else:
+        logger.warning(
+            "Started without the database: the admin bootstrap and pending resume analyses "
+            "run on the next start with MongoDB reachable."
+        )
     return app
 
 

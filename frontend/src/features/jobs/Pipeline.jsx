@@ -30,11 +30,11 @@ function StageFilter({ value, onChange, applications }) {
             'flex h-9 shrink-0 items-center gap-2 rounded-full border px-3.5 text-sm font-medium outline-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600',
             value === option.id
               ? 'border-emerald-600 bg-emerald-50 text-emerald-800'
-              : 'border-gray-200 text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+              : 'border-gray-200 bg-white text-gray-600 shadow-[0_1px_2px_rgba(0,0,0,0.04)] hover:border-gray-300 hover:text-gray-900'
           )}
         >
           {option.label}
-          <span className={cn('text-xs tabular-nums', value === option.id ? 'text-emerald-700' : 'text-gray-400')}>{option.count}</span>
+          <span className={cn('text-xs tabular-nums', value === option.id ? 'text-emerald-700' : 'text-gray-600')}>{option.count}</span>
         </button>
       ))}
     </div>

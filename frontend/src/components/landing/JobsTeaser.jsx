@@ -22,9 +22,9 @@ export default function JobsTeaser() {
             <Reveal className="mx-auto max-w-6xl">
                 <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
                     <div className="max-w-xl">
-                        <p className="text-sm font-semibold uppercase tracking-[0.14em] text-emerald-700">Job board</p>
-                        <h2 id="jobs-title" className="mt-3 font-display text-3xl font-extrabold tracking-tight text-gray-900 sm:text-4xl">
-                            Hirevexa jobs, next to live listings
+                        <p className="text-xs font-medium uppercase tracking-[0.18em] text-emerald-700">Job board</p>
+                        <h2 id="jobs-title" className="mt-4 font-display font-light tracking-[-0.045em] text-[2rem] leading-[1.08] text-gray-900 sm:text-4xl">
+                            Hirevexa jobs, next to <em className="accent-serif text-emerald-700">live listings</em>
                         </h2>
                     </div>
                     <ArrowLink to="/jobs" className="shrink-0">Browse jobs</ArrowLink>

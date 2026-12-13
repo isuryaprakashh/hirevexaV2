@@ -295,6 +295,37 @@ export const CORE_PEOPLE = [
 /** People added for the wider pipeline. Their analysis is computed by the simulator. */
 export const EXTRA_PEOPLE = [
     {
+        // The demo candidate account (see DEMO_CANDIDATE): their saved resume and applications.
+        id: 'demo_sam',
+        name: 'Sam Okafor',
+        email: 'sam.okafor@example.com',
+        phone: '+1 555 0162',
+        resumeText: resume([
+            'Sam Okafor',
+            'sam.okafor@example.com | +1 555 0162 | github.com/sam-okafor-demo',
+            '',
+            'SUMMARY',
+            'Frontend engineer with 5 years of experience building product interfaces in React and TypeScript, with a strong eye for design systems.',
+            '',
+            'EXPERIENCE',
+            'Frontend Engineer - Lumen Health (2022 - Present)',
+            '- Led the rebuild of the patient booking flow in React and TypeScript, raising completed bookings by 14%',
+            '- Built a shared component library in Figma and React adopted by 4 product teams',
+            '- Responsible for accessibility reviews across the web app',
+            '- Worked on the Node.js API layer that serves appointment data to the web and mobile apps, and helped the team move it from REST endpoints to GraphQL over two quarters',
+            '',
+            'Junior Developer - Kestrel Studio (2020 - 2022)',
+            '- Shipped 20+ marketing sites for clients in JavaScript and PostgreSQL-backed CMSs',
+            '- Helped with user research sessions and prototyping for new client products',
+            '',
+            'EDUCATION',
+            'B.A., Interaction Design (2020)',
+            '',
+            'SKILLS',
+            'React, TypeScript, JavaScript, Node.js, GraphQL, Figma, Design systems, Accessibility, Prototyping',
+        ]),
+    },
+    {
         id: 'demo_wei',
         name: 'Wei Zhang',
         email: 'wei.zhang@example.com',
@@ -483,7 +514,35 @@ export const EXTRA_PEOPLE = [
 ];
 
 /** The recruiter the demo is signed in as. */
-export const DEMO_USER = { id: 'u_demo', name: 'Dana Whitfield', email: 'dana@alder.example', company: 'Alder Systems' };
+export const DEMO_USER = { id: 'u_demo', name: 'Dana Whitfield', email: 'dana@alder.example', company: 'Alder Systems', role: 'recruiter' };
+
+/** The candidate account the demo switches to. Their applications are matched by email, as in the real API. */
+export const DEMO_CANDIDATE = { id: 'u_cand', name: 'Sam Okafor', email: 'sam.okafor@example.com', role: 'candidate', person: 'demo_sam' };
+
+/** The platform admin the demo switches to. */
+export const DEMO_ADMIN = { id: 'u_admin', name: 'Riley Admin', email: 'admin@hirevexa.example', role: 'admin' };
+
+/** The demo candidate's profile fields beyond name and email. */
+export const DEMO_CANDIDATE_PROFILE = { phone: '+1 555 0162', headline: 'Frontend engineer, design systems', location: 'Toronto, Canada' };
+
+/** Jobs the demo candidate saved: [kind, ref, days ago]. Titles are looked up when the state is built. */
+export const DEMO_SAVED = [
+    ['live', 'remotive:48201', 1],
+    ['hirevexa', 'product-designer-m4q9', 3],
+    ['live', 'remoteok:1093980', 4],
+];
+
+/**
+ * Other people on the platform, for the admin area: first names and last
+ * names are combined into users who signed up over the last 30 days.
+ */
+export const PLATFORM_FIRST = ['Avery', 'Jordan', 'Mina', 'Theo', 'Ines', 'Kofi', 'Lena', 'Ravi', 'Hana', 'Owen', 'Zara', 'Mateo', 'Yuki', 'Nadia', 'Felix', 'Amara'];
+export const PLATFORM_LAST = ['Brooks', 'Castillo', 'Dahl', 'Eze', 'Fischer', 'Grant', 'Haddad', 'Ito', 'Jensen', 'Khan', 'Lopez', 'Moreau'];
+export const PLATFORM_COMPANIES = ['Brightline Labs', 'Cedar & Co', 'Northgate Freight', 'Orchid Health', 'Quill Media', 'Ridgeway Bank'];
+export const PLATFORM_JOB_TITLES = [
+    'Backend Engineer', 'Customer Support Lead', 'Marketing Manager', 'Mobile Developer', 'Data Scientist',
+    'Account Executive', 'QA Engineer', 'Office Manager', 'Security Engineer', 'Content Designer', 'Finance Analyst', 'Recruiter',
+];
 
 /** Jobs the demo starts with. Assessments are drafted by the simulator at seed time. */
 export const JOB_SPECS = [
@@ -564,6 +623,10 @@ export const SEED_PLAN = [
     { person: 'demo_lucia', job: 'designer', stage: 'applied', minutesAgo: 170, mcq: null, tier: null, answered: null },
     { person: 'demo_noor', job: 'analyst', stage: 'shortlisted', minutesAgo: 1600, mcq: 6, tier: 'strong', answered: 5 },
     { person: 'demo_ben', job: 'analyst', stage: 'assessed', minutesAgo: 480, mcq: 3, tier: 'weak', answered: null },
+    // The demo candidate: one with the interview still to do, one under review, one not selected.
+    { person: 'demo_sam', job: 'fullstack', stage: 'assessed', minutesAgo: 260, mcq: 4, tier: 'mid', answered: null },
+    { person: 'demo_sam', job: 'designer', stage: 'interviewed', minutesAgo: 3100, mcq: 5, tier: 'strong', answered: 5 },
+    { person: 'demo_sam', job: 'analyst', stage: 'rejected', minutesAgo: 5200, mcq: 2, tier: 'weak', answered: null, notes: 'Strong frontend profile, not an analyst.' },
 ];
 
 /** Priya's two answers so far: the interview the demo opens mid-way through. */

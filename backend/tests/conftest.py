@@ -1,19 +1,49 @@
 """Shared fakes and fixtures. No test talks to Ollama, Gemini, SMTP, a job
-board or a database file: everything external is faked and the database is a
-fresh in-memory SQLite per test."""
+board or the owner's database: everything external is faked and the database
+is a fresh in-memory ``mongomock`` client per test.
+
+Set ``TEST_MONGODB_URI`` (e.g. ``mongodb://127.0.0.1:27017``) to run the same
+tests against a real MongoDB server instead; each test then gets its own
+throw-away database, dropped afterwards.
+"""
 from __future__ import annotations
 
 import hashlib
 import io
 import os
 import re
+import secrets
 
-# Before anything imports `config`: never touch a developer's real database.
-os.environ["DATABASE_URL"] = "sqlite://"
+# Before anything imports `config`: never touch the owner's database or create
+# their admin account. Values set here win over backend/.env.
+os.environ["MONGODB_URI"] = "mongodb://never-contacted.invalid:27017"
+os.environ["MONGODB_DB"] = "hirevexa_test"
+os.environ["ADMIN_EMAIL"] = ""
+os.environ["ADMIN_PASSWORD"] = ""
 
+import mongomock  # noqa: E402
+import pymongo  # noqa: E402
 import pytest  # noqa: E402
 
+import db  # noqa: E402
 from config import Config  # noqa: E402
+
+REAL_MONGODB_URI = os.environ.get("TEST_MONGODB_URI", "").strip()
+_real_client = (
+    pymongo.MongoClient(REAL_MONGODB_URI, tz_aware=True, serverSelectionTimeoutMS=3000)
+    if REAL_MONGODB_URI else None
+)
+
+
+def fresh_database() -> tuple[object, str]:
+    """A new, empty database: ``(client, database name)``."""
+    if _real_client is not None:
+        return _real_client, f"hirevexa_test_{secrets.token_hex(6)}"
+    return mongomock.MongoClient(tz_aware=True), "hirevexa_test"
+
+
+# Importing the app (which tests do lazily) connects at once: give it a fake.
+db.use_client(*fresh_database())
 
 from rag.embeddings import EmbeddingError  # noqa: E402
 from rag.pipeline import RagPipeline  # noqa: E402
@@ -153,10 +183,19 @@ SAMPLE_ASSESSMENT = {
 
 
 @pytest.fixture
-def client(monkeypatch, llm, pipeline, mailer):
-    """Flask test client on a fresh in-memory database with every AI engine,
-    the mailer and the job feeds faked, and background work run inline."""
-    import db
+def database():
+    """A fresh, empty database installed as the app's database for one test."""
+    client, name = fresh_database()
+    db.use_client(client, name)
+    yield client[name]
+    if client is _real_client:
+        client.drop_database(name)
+
+
+@pytest.fixture
+def client(monkeypatch, database, llm, pipeline, mailer):
+    """Flask test client on a fresh database with every AI engine, the mailer
+    and the job feeds faked, and background work run inline."""
     from app import app
     from jobboard import board as board_module
     from jobboard.board import LiveJobBoard
@@ -168,15 +207,15 @@ def client(monkeypatch, llm, pipeline, mailer):
     from services.chat_service import chat_service
     from services.interview_service import interview_service
     from services.job_draft_service import job_draft_service
+    from services.llm_service import llm_service
     from services.scoring import scoring_service
 
-    db.configure("sqlite://")
-    db.init_db()
     for service in (scoring_service, chat_service, interview_service, assessment_service, job_draft_service):
         monkeypatch.setattr(service, "llm", llm)
     for service in (scoring_service, chat_service):
         monkeypatch.setattr(service, "pipeline", pipeline)
     monkeypatch.setattr(application_service, "email_service", mailer)
+    monkeypatch.setattr(llm_service, "reachable", lambda timeout=1.5: not llm.fail)
     monkeypatch.setattr(background, "inline", True)
     # Calibration that suits the bag-of-words fake embedder.
     monkeypatch.setattr(Config, "RAG_SIMILARITY_FLOOR", 0.05)
@@ -187,18 +226,50 @@ def client(monkeypatch, llm, pipeline, mailer):
     board_module.set_board(None)
 
 
-def register(client, email="ada@example.com", name="Ada Recruiter", company="Northwind"):
-    """Create a recruiter; returns the Authorization headers."""
-    response = client.post("/api/auth/register", json={
-        "name": name, "email": email, "password": "correct horse", "company": company,
-    })
+PASSWORD = "correct horse"
+
+
+def bearer(token):
+    return {"Authorization": f"Bearer {token}"}
+
+
+def register(client, email="ada@example.com", name="Ada Recruiter", company="Northwind", role=None):
+    """Create an account (a recruiter unless ``role`` says otherwise); returns the Authorization headers."""
+    payload = {"name": name, "email": email, "password": PASSWORD, "company": company}
+    if role:
+        payload["role"] = role
+    response = client.post("/api/auth/register", json=payload)
     assert response.status_code == 201, response.get_json()
-    return {"Authorization": f"Bearer {response.get_json()['token']}"}
+    return bearer(response.get_json()["token"])
+
+
+def sign_in(client, email, password=PASSWORD):
+    response = client.post("/api/auth/login", json={"email": email, "password": password})
+    assert response.status_code == 200, response.get_json()
+    return bearer(response.get_json()["token"])
+
+
+def make_admin(client, email="root@example.com", password=PASSWORD):
+    """Create an admin the way the startup bootstrap does; returns its headers."""
+    from services.account_service import ensure_admin
+
+    ensure_admin(email, password)
+    return sign_in(client, email, password)
 
 
 @pytest.fixture
 def auth(client):
     return register(client)
+
+
+@pytest.fixture
+def candidate(client):
+    return register(client, email="jane.doe@example.com", name="Jane Doe", company="", role="candidate")
+
+
+@pytest.fixture
+def admin(client):
+    return make_admin(client)
 
 
 def create_job(client, headers, **overrides):

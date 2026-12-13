@@ -14,7 +14,7 @@ import HeroPreview from './HeroPreview';
 const HEADLINE = [
     { words: ['Post', 'a', 'job.'] },
     { words: ['Share', 'one', 'link.'] },
-    { words: ['Hire', 'on', 'evidence.'], accent: true },
+    { words: ['Hire', 'on', 'evidence.'], accent: true, serifLast: true },
 ];
 
 const PROOF_POINTS = ['Open source', 'Runs locally with Ollama', 'Evidence behind every score'];
@@ -42,7 +42,7 @@ export default function Hero() {
         <section className="relative overflow-hidden px-6 pb-28 pt-36 sm:pt-44" aria-labelledby="hero-title">
             {/* Background: soft emerald glow over a dot grid */}
             <motion.div style={{ y: glowY }} className="pointer-events-none absolute inset-0" aria-hidden="true">
-                <div className="absolute left-1/2 top-[-18rem] h-[46rem] w-[70rem] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(16,185,129,0.26),rgba(167,243,208,0.13)_55%,transparent)]" />
+                <div className="absolute left-1/2 top-[-18rem] h-[46rem] w-[70rem] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(16,185,129,0.16),rgba(167,243,208,0.10)_55%,transparent)]" />
             </motion.div>
             <div
                 className="pointer-events-none absolute inset-0"
@@ -63,14 +63,20 @@ export default function Hero() {
             >
                 <h1
                     id="hero-title"
-                    className="font-display text-[2.375rem] font-extrabold leading-[1.06] tracking-tight text-gray-900 sm:text-5xl sm:leading-[1.05] lg:text-6xl xl:text-7xl"
+                    className="font-display text-[2.5rem] font-light leading-[1.04] tracking-[-0.05em] text-gray-900 sm:text-6xl lg:text-7xl xl:text-[5.25rem]"
                 >
                     {HEADLINE.map((phrase, phraseIndex) => (
                         <span key={phrase.words[0]}>
-                            <span className={cn('inline-block whitespace-nowrap', phrase.accent && 'text-emerald-600')}>
+                            <span className={cn('inline-block whitespace-nowrap', phrase.accent && 'text-gray-900')}>
                                 {phrase.words.map((word, wordIndex) => (
                                     <span key={word}>
-                                        <motion.span variants={blurIn} className="inline-block will-change-[transform,opacity,filter]">
+                                        <motion.span
+                                            variants={blurIn}
+                                            className={cn(
+                                                'inline-block will-change-[transform,opacity,filter]',
+                                                phrase.serifLast && wordIndex === phrase.words.length - 1 && 'accent-serif pr-1 text-emerald-700'
+                                            )}
+                                        >
                                             {word}
                                         </motion.span>
                                         {wordIndex < phrase.words.length - 1 && ' '}
@@ -83,7 +89,7 @@ export default function Hero() {
                     ))}
                 </h1>
 
-                <motion.p variants={fadeUp} className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-gray-600 sm:text-xl">
+                <motion.p variants={fadeUp} className="mx-auto mt-7 max-w-2xl text-lg font-light leading-relaxed text-gray-600 sm:text-xl">
                     Candidates apply, take the assessment and do the AI interview from the same link.
                     You get a pipeline for each job and one scorecard for each candidate.
                 </motion.p>

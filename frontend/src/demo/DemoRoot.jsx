@@ -1,12 +1,15 @@
-import { AuthProvider } from '@/app/AuthProvider';
+import { Outlet } from 'react-router-dom';
 import { DemoBanner } from './DemoBanner';
 
-/** Layout route for /demo: the banner, then the same app signed in as the demo recruiter. */
+/**
+ * Layout route for /demo: the banner, then the same app on the mock API. The
+ * root AuthProvider signs the tree in as the current demo account.
+ */
 export default function DemoRoot() {
   return (
     <>
       <DemoBanner />
-      <AuthProvider demo />
+      <Outlet />
     </>
   );
 }

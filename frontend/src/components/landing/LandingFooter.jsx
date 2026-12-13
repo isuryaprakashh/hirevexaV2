@@ -5,6 +5,7 @@ import { GITHUB_URL } from './constants';
 
 const PAGES = [
     { to: '/about', label: 'About' },
+    { to: '/readme', label: 'Docs' },
     { to: '/privacy', label: 'Privacy' },
     { to: '/terms', label: 'Terms' },
     { to: '/security', label: 'Security' },
@@ -18,7 +19,7 @@ export default function LandingFooter() {
             <div className="mx-auto flex max-w-6xl flex-col gap-6 px-6 py-10 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-center gap-2">
                     <img src={HirevexaLogo} alt="" className="h-6 w-6 object-contain" />
-                    <span className="font-display font-extrabold tracking-tight">Hirevexa</span>
+                    <span className="font-display font-medium tracking-[-0.03em]">Hirevexa</span>
                     <span className="ml-3 text-sm text-gray-600">&copy; {new Date().getFullYear()}</span>
                 </div>
                 <nav className="flex flex-wrap gap-x-7 gap-y-3 text-sm text-gray-600" aria-label="Footer">

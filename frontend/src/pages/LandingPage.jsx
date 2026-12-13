@@ -25,7 +25,7 @@ export default function LandingPage() {
         // reducedMotion="user": transform and layout animations are skipped for
         // visitors who ask for less motion. Sections also opt out individually.
         <MotionConfig reducedMotion="user">
-            <div className="landing min-h-screen overflow-x-clip bg-white font-sans text-gray-900 antialiased selection:bg-emerald-200">
+            <div className="landing min-h-screen overflow-x-clip bg-background font-sans text-gray-900 antialiased selection:bg-emerald-200">
                 <a
                     href="#main"
                     className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:shadow-lg"
@@ -43,7 +43,7 @@ export default function LandingPage() {
                         <div className="mx-auto max-w-6xl">
                             <SectionHeading
                                 eyebrow="Features"
-                                title={<span id="features-title">Everything between a job post and a decision</span>}
+                                title={<span id="features-title">Everything between a job post and a <em className="accent-serif text-emerald-700">decision</em></span>}
                                 body="Each card is a miniature of the real thing. Two of them you can play with."
                             />
                             <div className="mt-14">

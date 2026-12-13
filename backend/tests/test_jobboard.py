@@ -214,6 +214,40 @@ def test_himalayas_fields_and_cursor_pagination():
     assert calls == [{"limit": 20}, {"limit": 20, "cursor": "cursor-1"}, {"limit": 20, "cursor": "cursor-2"}]
 
 
+def himalayas_item(**fields):
+    item = dict(fixture("himalayas")["jobs"][0])
+    item.update(fields)
+    return item
+
+
+def test_himalayas_long_location_lists_are_shortened():
+    def location(restrictions):
+        return Himalayas().to_job(himalayas_item(locationRestrictions=restrictions)).location
+
+    assert location(["Canada", "Mexico"]) == "Canada, Mexico"
+    assert location(["Canada", "Mexico", "Brazil"]) == "Canada, Mexico, Brazil"
+    assert location(["Canada", "Mexico", "Brazil", "Chile", "Peru"]) == "Canada, Mexico, Brazil +2 more"
+    assert location(["Canada", "Canada", "Mexico", "Brazil", "Chile"]) == "Canada, Mexico, Brazil +1 more"
+    assert location([f"Country {n}" for n in range(60)]) == "Worldwide"
+    assert location([]) == "Worldwide" and location(None) == "Worldwide" and location([5, None]) == "Worldwide"
+
+
+def test_leading_registration_numbers_are_removed_from_company_names():
+    def company(name):
+        return Himalayas().to_job(himalayas_item(companyName=name)).company
+
+    assert company("2005105032 Thermo Fisher Scientific Pte. Ltd.") == "Thermo Fisher Scientific Pte. Ltd."
+    assert company("  2005105032   Thermo Fisher ") == "Thermo Fisher"
+    # Real names that start with a number, or are only a number, are kept.
+    assert company("1800 Contacts") == "1800 Contacts" and company("84 Lumber") == "84 Lumber"
+    assert company("3M") == "3M" and company("1234567") == "1234567"
+    job = Remotive().parse({"jobs": [{
+        "id": 9, "title": "Engineer", "company_name": "12345678 Acme GmbH", "url": "https://example.com/9",
+        "publication_date": "2026-12-01T00:00:00", "description": "<p>x</p>",
+    }]})[0]
+    assert job.company == "Acme GmbH"                       # every provider, not only Himalayas
+
+
 def test_remoteok_skips_the_legal_notice_and_repairs_mojibake():
     payload = fixture("remoteok")
     assert "legal" in payload[0] and "position" not in payload[0]
@@ -506,11 +540,7 @@ def match(client, **form):
     return client.post("/api/public/resume-match", data=resume_upload(**form), content_type="multipart/form-data")
 
 
-def test_resume_match_against_a_description_stores_nothing(client, auth):
-    from sqlalchemy import func, select
-
-    from db import Application, session_scope
-
+def test_resume_match_against_a_description_stores_nothing(client, auth, database):
     response = match(client, description=SAMPLE_JOB)
     body = response.get_json()
     assert response.status_code == 200 and set(body) == RESUME_MATCH_FIELDS
@@ -518,8 +548,7 @@ def test_resume_match_against_a_description_stores_nothing(client, auth):
     assert 0 <= body["score"] <= 100 and "python" in body["matched_skills"] and body["missing_skills"] == ["terraform"]
     assert len(body["evidence"]) == 4
     assert set(body["evidence"][0]) == {"requirement", "excerpt", "section", "similarity"}
-    with session_scope() as session:
-        assert session.scalar(select(func.count()).select_from(Application)) == 0
+    assert database["applications"].count_documents({}) == 0
 
 
 def test_resume_match_against_hirevexa_and_live_jobs(live_client, auth):

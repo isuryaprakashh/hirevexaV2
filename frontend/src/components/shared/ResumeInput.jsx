@@ -26,7 +26,7 @@ export function ResumeInput({ file, onChange, error, label = 'Resume', disabled 
         onDragLeave={() => setDragging(false)}
         onDrop={onDrop}
         className={cn(
-          'relative rounded-xl border border-dashed px-4 py-5 text-center transition-colors focus-within:border-emerald-600 focus-within:ring-2 focus-within:ring-emerald-600/20',
+          'relative rounded-2xl border border-dashed px-4 py-6 text-center transition-colors focus-within:border-emerald-600 focus-within:ring-2 focus-within:ring-emerald-600/20',
           dragging ? 'border-emerald-600 bg-emerald-50' : 'border-gray-300 bg-white hover:border-gray-400',
           error && 'border-rose-500',
           disabled && 'opacity-60'
@@ -46,7 +46,7 @@ export function ResumeInput({ file, onChange, error, label = 'Resume', disabled 
         {file ? (
           <p className="text-sm text-gray-900">
             <span className="font-medium break-all">{file.name}</span>
-            <span className="text-gray-500"> · {formatSize(file.size)} · </span>
+            <span className="text-gray-600"> · {formatSize(file.size)} · </span>
             <span className="text-emerald-700 underline underline-offset-2">Change</span>
           </p>
         ) : (
@@ -54,7 +54,7 @@ export function ResumeInput({ file, onChange, error, label = 'Resume', disabled 
             <span className="font-medium text-emerald-700 underline underline-offset-2">Choose a file</span> or drop it here
           </p>
         )}
-        <p id={`${id}-help`} className="mt-1 text-[13px] text-gray-500">PDF, DOCX or TXT, up to 5 MB</p>
+        <p id={`${id}-help`} className="mt-1 text-[13px] text-gray-600">PDF, DOCX or TXT, up to 5 MB</p>
       </div>
       {error && <p className="text-[13px] text-rose-700">{error}</p>}
     </div>

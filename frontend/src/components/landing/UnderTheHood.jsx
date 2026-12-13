@@ -18,8 +18,8 @@ export default function UnderTheHood() {
             <div className="mx-auto grid max-w-6xl grid-cols-1 gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
                 <Reveal>
                     <p className="text-sm font-semibold uppercase tracking-[0.14em] text-emerald-700">Under the hood</p>
-                    <h2 id="stack-title" className="mt-3 font-display text-3xl font-extrabold tracking-tight text-gray-900 sm:text-4xl">
-                        Small, readable and yours to run
+                    <h2 id="stack-title" className="mt-4 font-display font-light tracking-[-0.045em] text-[2rem] leading-[1.08] text-gray-900 sm:text-4xl">
+                        Small, readable and <em className="accent-serif text-emerald-700">yours to run</em>
                     </h2>
                     <p className="mt-4 text-lg leading-relaxed text-gray-600">
                         No black box. Hirevexa is open source and runs on your own machine with Ollama.

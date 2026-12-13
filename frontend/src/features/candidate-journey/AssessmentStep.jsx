@@ -29,7 +29,7 @@ const formatClock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds %
 function Timer({ secondsLeft }) {
   const low = secondsLeft <= 60;
   return (
-    <p className={cn('font-display text-lg font-bold tabular-nums', low ? 'text-rose-700' : 'text-gray-900')}>
+    <p className={cn('font-display text-xl font-light tabular-nums', low ? 'text-rose-700' : 'text-gray-900')}>
       <span className="sr-only">Time left: </span>
       <span role="timer">{formatClock(secondsLeft)}</span>
       {low && <span className="ml-2 font-sans text-[13px] font-medium">Less than a minute left</span>}
@@ -42,8 +42,8 @@ function Question({ question, number, value, onChange, disabled }) {
   return (
     <li className="py-7">
       <p id={labelId} className="text-[15px] leading-relaxed font-medium text-gray-900">
-        <span className="text-gray-400 tabular-nums">{number}. </span>{question.prompt}
-        <span className="ml-2 text-[13px] font-normal whitespace-nowrap text-gray-500">{question.points} point{question.points === 1 ? '' : 's'}</span>
+        <span className="text-gray-600 tabular-nums">{number}. </span>{question.prompt}
+        <span className="ml-2 text-[13px] font-normal whitespace-nowrap text-gray-600">{question.points} point{question.points === 1 ? '' : 's'}</span>
       </p>
       {question.type === 'mcq' ? (
         <div role="radiogroup" aria-labelledby={labelId} className="mt-4 space-y-2">
@@ -51,8 +51,8 @@ function Question({ question, number, value, onChange, disabled }) {
             <label
               key={index}
               className={cn(
-                'flex cursor-pointer items-start gap-3 rounded-xl border px-4 py-3 text-[15px] transition-colors has-focus-visible:ring-2 has-focus-visible:ring-emerald-600/30',
-                value === index ? 'border-emerald-600 bg-emerald-50' : 'border-gray-200 hover:border-gray-300'
+                'flex cursor-pointer items-start gap-3 rounded-2xl border px-4 py-3.5 text-[15px] transition-colors has-focus-visible:ring-2 has-focus-visible:ring-emerald-600/30',
+                value === index ? 'border-emerald-600 bg-emerald-50' : 'border-gray-200 bg-white hover:border-gray-300'
               )}
             >
               <input
@@ -155,7 +155,7 @@ export function AssessmentStep({ token, onJourney }) {
   if (!started) {
     return (
       <FadeIn>
-        <h2 className="font-display text-2xl font-extrabold tracking-tight">Assessment</h2>
+        <h2 className="font-display text-3xl font-light tracking-[-0.04em]">Assessment</h2>
         <p className="mt-2 max-w-xl text-[15px] leading-relaxed text-gray-600">
           {paper.questions.length} question{paper.questions.length === 1 ? '' : 's'} about the role, with a limit of {paper.time_limit_minutes} minutes. The clock starts when you press the button and keeps running if you close the page, so pick a quiet moment.
         </p>
@@ -179,12 +179,12 @@ export function AssessmentStep({ token, onJourney }) {
 
   return (
     <div>
-      <div className="sticky top-0 z-10 -mx-4 flex items-center justify-between gap-4 border-b border-gray-200 bg-white px-4 py-3 sm:mx-0 sm:px-0">
+      <div className="sticky top-0 z-10 -mx-4 flex items-center justify-between gap-4 border-b border-gray-200/70 bg-background/95 px-4 py-3 backdrop-blur sm:mx-0 sm:px-0">
         <Timer secondsLeft={secondsLeft} />
         <p className="text-sm text-gray-600 tabular-nums">{answeredCount} of {paper.questions.length} answered</p>
       </div>
 
-      <ol className="divide-y divide-gray-200">
+      <ol className="divide-y divide-gray-200/70">
         {paper.questions.map((question, index) => (
           <Question
             key={question.id}
@@ -197,7 +197,7 @@ export function AssessmentStep({ token, onJourney }) {
         ))}
       </ol>
 
-      <div className="border-t border-gray-200 pt-6">
+      <div className="border-t border-gray-200/70 pt-6">
         <InlineError className="mb-4">{submitError}</InlineError>
         <Button size="lg" loading={submitting} onClick={() => (secondsLeft === 0 ? submit() : setConfirming(true))}>
           Submit assessment

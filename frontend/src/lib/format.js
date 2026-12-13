@@ -65,3 +65,6 @@ export function resumeFileError(file) {
   if (file.size > MAX_RESUME_BYTES) return 'The file must be smaller than 5 MB';
   return '';
 }
+
+/** "1 recruiter", "3 recruiters": a count with its noun, for regular plurals. */
+export const plural = (count, word) => `${count.toLocaleString()} ${word}${count === 1 ? '' : 's'}`;

@@ -29,7 +29,8 @@ _CONNECT_TIMEOUT_SECONDS = 3.05
 # Newer Gemini models spend part of the output budget on internal reasoning,
 # so very small limits can return an empty answer. Never ask for less.
 _GEMINI_MIN_OUTPUT_TOKENS = 1024
-_JSON_FENCE_RE = re.compile(r"^```(?:json)?\s*|\s*```$", re.IGNORECASE)
+_GEMINI_MODELS_URL = "https://generativelanguage.googleapis.com/v1beta/models"
+_JSON_FENCE_RE =re.compile(r"^```(?:json)?\s*|\s*```$", re.IGNORECASE)
 _JSON_OBJECT_RE = re.compile(r"\{.*\}", re.DOTALL)
 # Error text that means "this will not work until the config changes".
 _PERMANENT_GEMINI_ERRORS = ("404", "not found", "not supported", "api key", "permission", "401", "403")
@@ -96,6 +97,13 @@ class OllamaClient:
         except requests.RequestException as error:
             raise LLMError(f"Ollama request failed: {error}") from error
 
+    def reachable(self, timeout: float) -> bool:
+        """Does the server answer? Lists the installed models; generates nothing."""
+        try:
+            return self._session.get(f"{self.base_url}/api/tags", timeout=(timeout, timeout)).ok
+        except requests.RequestException:
+            return False
+
     def _read(self, response: requests.Response, pick) -> str:
         if response.status_code == 404:
             raise LLMError(f"Ollama model '{self.model}' is not installed. Run: ollama pull {self.model}")
@@ -142,6 +150,20 @@ class GeminiClient:
     @property
     def available(self) -> bool:
         return bool(self._api_key) and self._disabled_reason is None
+
+    def reachable(self, timeout: float) -> bool:
+        """Does the API accept the key for this model? A metadata read, no tokens spent."""
+        if not self.available:
+            return False
+        try:
+            response = requests.get(
+                f"{_GEMINI_MODELS_URL}/{self.model}",
+                headers={"x-goog-api-key": self._api_key},
+                timeout=(timeout, timeout),
+            )
+        except requests.RequestException:
+            return False
+        return response.ok
 
     def _ensure_client(self):
         with self._lock:
@@ -213,6 +235,10 @@ class LLMService:
 
     def _engines(self) -> list:
         return ([self.gemini] if self.gemini_enabled else []) + [self.ollama]
+
+    def reachable(self, timeout: float = 1.5) -> bool:
+        """Would a request be answered by some engine right now? Cheap, bounded probes."""
+        return any(engine.reachable(timeout) for engine in self._engines())
 
     def _generate(self, prompt: str, system: str | None, json_mode: bool, max_tokens: int | None) -> str:
         errors: list[str] = []

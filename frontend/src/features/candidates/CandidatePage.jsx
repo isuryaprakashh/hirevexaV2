@@ -29,12 +29,12 @@ function ScoreSummary({ application }) {
   const { scores } = application;
   const pending = application.analysis_status === 'pending';
   return (
-    <section aria-label="Scores" className="grid gap-6 rounded-2xl border border-gray-200 p-5 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:gap-10 sm:p-6">
+    <section aria-label="Scores" className="grid gap-6 rounded-[1.5rem] border border-gray-200/70 bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.03),0_12px_32px_-20px_rgba(0,0,0,0.12)] sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:gap-10 sm:p-6">
       <div className="flex items-center gap-4">
         <ScoreRing score={scores.overall} size={88} label="Overall score" />
         <div>
           <p className="text-sm font-medium text-gray-900">Overall</p>
-          <p className="max-w-44 text-[13px] leading-snug text-gray-500">Weighted across the steps completed so far</p>
+          <p className="max-w-44 text-[13px] leading-snug text-gray-600">Weighted across the steps completed so far</p>
         </div>
       </div>
       <div className="grid gap-5 sm:grid-cols-3 sm:gap-8">
@@ -173,11 +173,11 @@ export function CandidatePage() {
         <TabsContent value="ask" forceMount className="data-[state=inactive]:hidden"><AskPanel application={application} /></TabsContent>
       </Tabs>
 
-      <div className="mt-16 border-t border-gray-200 pt-6">
+      <div className="mt-16 border-t border-gray-200/70 pt-6">
         <button
           type="button"
           onClick={() => setConfirmDelete(true)}
-          className="rounded text-sm text-gray-500 underline-offset-2 outline-none hover:text-rose-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+          className="rounded text-sm text-gray-600 underline-offset-2 outline-none hover:text-rose-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
         >
           Remove this candidate
         </button>

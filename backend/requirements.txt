@@ -6,9 +6,10 @@ flask-cors~=6.0.5
 python-dotenv~=1.2.4
 requests~=2.34.2
 
-# Database layer. SQLite works out of the box; for PostgreSQL also install a
-# driver (e.g. psycopg) and set DATABASE_URL.
-SQLAlchemy~=2.1.10
+# Database: MongoDB (Atlas or self-hosted). dnspython resolves mongodb+srv://
+# addresses, the form Atlas hands out.
+pymongo~=4.20.3
+dnspython~=2.9.2
 
 # Resume file reading
 pypdf~=7.3          # PDF text extraction (successor of PyPDF2)

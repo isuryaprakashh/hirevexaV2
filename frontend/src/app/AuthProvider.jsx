@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { api } from '@/lib/api/endpoints';
 import { tokenStore, UNAUTHORIZED_EVENT } from '@/lib/api/client';
-import { usePaths } from '@/lib/paths';
+import { isDemoPath, usePaths } from '@/lib/paths';
 import { setDemoRole } from '@/demo/role';
 import { ErrorState } from '@/components/shared/states';
 import { Spinner } from '@/components/ui/button';
@@ -12,12 +12,14 @@ const ANON = { status: 'anon', user: null };
 const LOADING = { status: 'loading', user: null };
 
 /**
- * Holds the signed-in user (recruiter, candidate or admin). Used as a layout
- * route; `children` render above the outlet, inside the context.
- * With `demo`, the mock API answers /auth/me with the current demo account, so
- * the tree below is signed in without a token.
+ * Holds the signed-in user (recruiter, candidate or admin) for every page, so
+ * public pages can show the right account link too. Used as the root layout route.
+ * Under /demo the mock API answers /auth/me with the current demo account, so
+ * that tree is signed in without a token; crossing between the trees checks
+ * the session again.
  */
-export function AuthProvider({ demo = false, children }) {
+export function AuthProvider() {
+  const demo = isDemoPath(useLocation().pathname);
   const [session, setSession] = useState(() => (demo || tokenStore.get() ? LOADING : ANON));
   const [attempt, setAttempt] = useState(0);
 
@@ -30,7 +32,9 @@ export function AuthProvider({ demo = false, children }) {
     setSession(LOADING);
     api.auth.me().then(
       ({ user }) => { if (!cancelled) setSession({ status: 'authed', user }); },
-      (error) => { if (!cancelled) setSession(error.status === 0 ? { status: 'error', user: null } : ANON); }
+      (error) => {
+        if (!cancelled) setSession(error.status === 0 ? { status: 'error', user: null } : { ...ANON, reason: error.code });
+      }
     );
     return () => { cancelled = true; };
   }, [demo, attempt]);
@@ -70,7 +74,6 @@ export function AuthProvider({ demo = false, children }) {
 
   return (
     <AuthContext.Provider value={value}>
-      {children}
       <Outlet />
     </AuthContext.Provider>
   );
@@ -97,7 +100,7 @@ export function RequireRole({ role, children }) {
   if (wrongRole && !swapping) return <Navigate to={paths.homeFor(user.role)} replace />;
   if (status === 'anon') return <Navigate to="/login" replace state={{ from: location.pathname + location.search, reason }} />;
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-white p-6">
+    <div className="flex min-h-dvh items-center justify-center bg-background p-6">
       {status === 'error' ? (
         <ErrorState
           title="Could not reach Hirevexa"

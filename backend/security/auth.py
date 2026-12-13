@@ -24,7 +24,7 @@ from flask import g, request
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from config import Config
-from db.documents import Record, utcnow
+from db.documents import ROLE_ADMIN, ROLE_CANDIDATE, ROLE_RECRUITER, Record, utcnow
 from db.repositories import tokens, users
 from errors import AccountDisabled, Forbidden, Unauthorized
 
@@ -119,6 +119,11 @@ def require_role(*roles: str):
         return wrapped
 
     return decorator
+
+
+require_recruiter = require_role(ROLE_RECRUITER)
+require_candidate = require_role(ROLE_CANDIDATE)
+require_admin = require_role(ROLE_ADMIN)
 
 
 def optional_user(role: str) -> Record | None:

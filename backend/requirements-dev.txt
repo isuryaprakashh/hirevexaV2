@@ -1,3 +1,5 @@
 # Development / test dependencies.
 -r requirements.txt
 pytest~=9.2
+# In-memory stand-in for MongoDB used by the test suite (no server needed).
+mongomock~=4.3.0

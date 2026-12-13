@@ -1,5 +1,8 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api } from '@/lib/api/endpoints';
+import { usePaths } from '@/lib/paths';
+import { useCandidate } from '@/app/auth-context';
 import { errorMessage, resumeFileError } from '@/lib/format';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -22,7 +25,7 @@ function MatchResult({ match, onReset }) {
       <div className="flex items-center gap-5">
         <ScoreRing score={match.score} size={88} label="Fit score" />
         <div className="min-w-0">
-          <p className="font-display text-lg font-bold tracking-tight text-gray-900">{verdict(match.score)}</p>
+          <p className="font-display text-xl font-normal tracking-[-0.025em] text-gray-900">{verdict(match.score)}</p>
           {match.summary && <p className="mt-1 text-sm leading-relaxed text-gray-600">{match.summary}</p>}
         </div>
       </div>
@@ -32,14 +35,48 @@ function MatchResult({ match, onReset }) {
         <EvidenceList evidence={match.evidence} />
       </section>
       <DialogFooter className="sm:justify-between">
-        <p className="text-[13px] text-gray-500">An estimate to help you decide, not a hiring decision.</p>
+        <p className="text-[13px] text-gray-600">An estimate to help you decide, not a hiring decision.</p>
         <Button variant="outline" onClick={onReset}>Check another resume</Button>
       </DialogFooter>
     </FadeIn>
   );
 }
 
+const tooManyChecks = 'Too many checks in a short time. Wait a minute and try again.';
+
+/** A signed-in candidate can compare their saved resume in one click; 409 `no_resume` falls back to the upload form. */
+function SavedResumeOption({ target, onMatch, onMissing }) {
+  const paths = usePaths();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  const run = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      onMatch(await api.me.resumeMatch(target));
+    } catch (failure) {
+      if (failure.code === 'no_resume') onMissing();
+      else setError(failure.status === 429 ? tooManyChecks : errorMessage(failure));
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="space-y-3 border-b border-gray-200/70 pb-6">
+      <Button onClick={run} loading={busy} className="w-full sm:w-auto">{busy ? 'Comparing' : 'Use my saved resume'}</Button>
+      <p className="text-[13px] text-gray-600">
+        The one on <Link to={paths.meResume} className="rounded underline underline-offset-2 outline-none hover:text-gray-900 focus-visible:outline-2 focus-visible:outline-emerald-600">your resume page</Link>. Or upload a different file below.
+      </p>
+      <InlineError>{error}</InlineError>
+    </div>
+  );
+}
+
 function FitCheckForm({ target, onMatch }) {
+  const candidate = useCandidate();
+  const [savedOption, setSavedOption] = useState(Boolean(candidate));
+  const [noResume, setNoResume] = useState(false);
   const [resume, setResume] = useState(null);
   const [fileError, setFileError] = useState('');
   const [formError, setFormError] = useState('');
@@ -55,22 +92,30 @@ function FitCheckForm({ target, onMatch }) {
     try {
       onMatch(await api.public.resumeMatch(resume, target));
     } catch (error) {
-      setFormError(error.status === 429 ? 'Too many checks in a short time. Wait a minute and try again.' : errorMessage(error));
+      setFormError(error.status === 429 ? tooManyChecks : errorMessage(error));
       setBusy(false);
     }
   };
 
   return (
-    <form onSubmit={submit} noValidate className="space-y-5">
-      <ResumeInput file={resume} onChange={(file) => { setResume(file); setFileError(resumeFileError(file)); }} error={fileError} label="Your resume" disabled={busy} />
-      <p className="rounded-lg bg-gray-50 px-3 py-2.5 text-[13px] leading-relaxed text-gray-600">
-        Your resume is not stored. It is read once to compare it with this job, then discarded. Checking your fit does not send an application.
-      </p>
-      <InlineError>{formError}</InlineError>
-      <DialogFooter>
-        <Button type="submit" loading={busy}>{busy ? 'Comparing' : 'Check my fit'}</Button>
-      </DialogFooter>
-    </form>
+    <div className="space-y-6">
+      {savedOption && (
+        <SavedResumeOption target={target} onMatch={onMatch} onMissing={() => { setSavedOption(false); setNoResume(true); }} />
+      )}
+      {noResume && (
+        <p role="status" className="text-sm text-gray-600">You have no saved resume yet. Upload one to check this job; it is not stored.</p>
+      )}
+      <form onSubmit={submit} noValidate className="space-y-5">
+        <ResumeInput file={resume} onChange={(file) => { setResume(file); setFileError(resumeFileError(file)); }} error={fileError} label={savedOption ? 'Another resume' : 'Your resume'} disabled={busy} />
+        <p className="rounded-xl bg-gray-50 px-3.5 py-2.5 text-[13px] leading-relaxed text-gray-600">
+          An uploaded resume is not stored. It is read once to compare it with this job, then discarded. Checking your fit does not send an application.
+        </p>
+        <InlineError>{formError}</InlineError>
+        <DialogFooter>
+          <Button type="submit" variant={savedOption ? 'outline' : 'default'} loading={busy}>{busy ? 'Comparing' : 'Check my fit'}</Button>
+        </DialogFooter>
+      </form>
+    </div>
   );
 }
 

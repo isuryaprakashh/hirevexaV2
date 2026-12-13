@@ -15,21 +15,19 @@ const fadeInUp = {
 
 export default function Privacy() {
     return (
-        <div className="min-h-screen bg-white">
+        <div className="min-h-dvh bg-background font-sans text-gray-900 antialiased">
             {/* Navigation */}
-            <nav className="fixed top-0 left-0 right-0 z-50 bg-white/90 backdrop-blur-md border-b border-gray-100">
+            <nav className="fixed top-0 left-0 right-0 z-50 border-b border-gray-200/70 bg-white/80 backdrop-blur-md">
                 <div className="max-w-7xl mx-auto px-6 py-4">
                     <div className="flex items-center justify-between">
                         <Link to="/" className="flex items-center gap-2">
                             <img src={HirevexaLogo} alt="Hirevexa" className="h-8 w-8" />
-                            <span className="text-xl font-bold text-gray-900">Hirevexa</span>
+                            <span className="font-display text-lg font-medium tracking-[-0.03em] text-gray-900">Hirevexa</span>
                         </Link>
-                        <Link to="/">
-                            <Button variant="ghost" size="sm" className="gap-2">
+                        <Button asChild variant="ghost" size="sm" className="gap-2"><Link to="/">
                                 <ArrowLeft className="h-4 w-4" />
                                 Back to Home
-                            </Button>
-                        </Link>
+                            </Link></Button>
                     </div>
                 </div>
             </nav>
@@ -44,50 +42,50 @@ export default function Privacy() {
                     >
                         {/* Header */}
                         <div className="text-center mb-12">
-                            <div className="inline-flex items-center justify-center w-16 h-16 bg-emerald-100 rounded-2xl mb-6">
-                                <Shield className="h-8 w-8 text-emerald-600" />
+                            <div className="mb-6 inline-flex h-14 w-14 items-center justify-center rounded-2xl border border-gray-200/70 bg-white">
+                                <Shield className="h-6 w-6 text-emerald-700" />
                             </div>
-                            <h1 className="text-4xl font-bold text-gray-900 mb-4">Privacy Policy</h1>
+                            <h1 className="mb-4 font-display text-4xl font-light tracking-[-0.04em] text-gray-900 sm:text-5xl">Privacy Policy</h1>
                             <p className="text-gray-600">Last updated: January 14, 2026</p>
                         </div>
 
                         {/* Content Sections */}
                         <div className="prose prose-lg max-w-none">
-                            <section className="mb-10 p-6 bg-gray-50 rounded-2xl">
+                            <section className="mb-6 rounded-2xl border border-gray-200/70 bg-white p-6 sm:p-8">
                                 <div className="flex items-center gap-3 mb-4">
-                                    <Eye className="h-6 w-6 text-emerald-600" />
-                                    <h2 className="text-2xl font-bold text-gray-900 m-0">Overview</h2>
+                                    <Eye className="h-5 w-5 text-emerald-700" />
+                                    <h2 className="m-0 font-display text-2xl font-normal tracking-[-0.025em] text-gray-900">Overview</h2>
                                 </div>
                                 <p className="text-gray-600 m-0">
                                     At Hirevexa, we take your privacy seriously. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our AI-powered HR platform. By using Hirevexa, you agree to the collection and use of information in accordance with this policy.
                                 </p>
                             </section>
 
-                            <section className="mb-10 p-6 bg-gray-50 rounded-2xl">
+                            <section className="mb-6 rounded-2xl border border-gray-200/70 bg-white p-6 sm:p-8">
                                 <div className="flex items-center gap-3 mb-4">
-                                    <Database className="h-6 w-6 text-emerald-600" />
-                                    <h2 className="text-2xl font-bold text-gray-900 m-0">Information We Collect</h2>
+                                    <Database className="h-5 w-5 text-emerald-700" />
+                                    <h2 className="m-0 font-display text-2xl font-normal tracking-[-0.025em] text-gray-900">Information We Collect</h2>
                                 </div>
                                 <div className="space-y-4 text-gray-600">
                                     <div>
-                                        <h3 className="font-semibold text-gray-900">Personal Information</h3>
+                                        <h3 className="font-medium text-gray-900">Personal Information</h3>
                                         <p>We collect information you provide directly, including name, email address, company information, and payment details when you register for an account.</p>
                                     </div>
                                     <div>
-                                        <h3 className="font-semibold text-gray-900">Candidate Data</h3>
+                                        <h3 className="font-medium text-gray-900">Candidate Data</h3>
                                         <p>Resume files, contact information, employment history, skills, and other data uploaded for recruitment purposes.</p>
                                     </div>
                                     <div>
-                                        <h3 className="font-semibold text-gray-900">Usage Data</h3>
+                                        <h3 className="font-medium text-gray-900">Usage Data</h3>
                                         <p>Information about how you interact with our platform, including log data, device information, and analytics.</p>
                                     </div>
                                 </div>
                             </section>
 
-                            <section className="mb-10 p-6 bg-gray-50 rounded-2xl">
+                            <section className="mb-6 rounded-2xl border border-gray-200/70 bg-white p-6 sm:p-8">
                                 <div className="flex items-center gap-3 mb-4">
-                                    <Lock className="h-6 w-6 text-emerald-600" />
-                                    <h2 className="text-2xl font-bold text-gray-900 m-0">How We Use Your Information</h2>
+                                    <Lock className="h-5 w-5 text-emerald-700" />
+                                    <h2 className="m-0 font-display text-2xl font-normal tracking-[-0.025em] text-gray-900">How We Use Your Information</h2>
                                 </div>
                                 <ul className="list-disc pl-6 text-gray-600 space-y-2">
                                     <li>To provide and maintain our AI-powered recruitment services</li>
@@ -99,10 +97,10 @@ export default function Privacy() {
                                 </ul>
                             </section>
 
-                            <section className="mb-10 p-6 bg-gray-50 rounded-2xl">
+                            <section className="mb-6 rounded-2xl border border-gray-200/70 bg-white p-6 sm:p-8">
                                 <div className="flex items-center gap-3 mb-4">
-                                    <Users className="h-6 w-6 text-emerald-600" />
-                                    <h2 className="text-2xl font-bold text-gray-900 m-0">Information Sharing</h2>
+                                    <Users className="h-5 w-5 text-emerald-700" />
+                                    <h2 className="m-0 font-display text-2xl font-normal tracking-[-0.025em] text-gray-900">Information Sharing</h2>
                                 </div>
                                 <p className="text-gray-600 mb-4">We do not sell your personal information. We may share information with:</p>
                                 <ul className="list-disc pl-6 text-gray-600 space-y-2">
@@ -113,10 +111,10 @@ export default function Privacy() {
                                 </ul>
                             </section>
 
-                            <section className="mb-10 p-6 bg-gray-50 rounded-2xl">
+                            <section className="mb-6 rounded-2xl border border-gray-200/70 bg-white p-6 sm:p-8">
                                 <div className="flex items-center gap-3 mb-4">
-                                    <Globe className="h-6 w-6 text-emerald-600" />
-                                    <h2 className="text-2xl font-bold text-gray-900 m-0">Data Retention & Your Rights</h2>
+                                    <Globe className="h-5 w-5 text-emerald-700" />
+                                    <h2 className="m-0 font-display text-2xl font-normal tracking-[-0.025em] text-gray-900">Data Retention & Your Rights</h2>
                                 </div>
                                 <p className="text-gray-600 mb-4">We retain your data only as long as necessary for the purposes outlined in this policy. You have the right to:</p>
                                 <ul className="list-disc pl-6 text-gray-600 space-y-2">
@@ -128,20 +126,20 @@ export default function Privacy() {
                                 </ul>
                             </section>
 
-                            <section className="mb-10 p-6 bg-gray-50 rounded-2xl">
+                            <section className="mb-6 rounded-2xl border border-gray-200/70 bg-white p-6 sm:p-8">
                                 <div className="flex items-center gap-3 mb-4">
-                                    <Bell className="h-6 w-6 text-emerald-600" />
-                                    <h2 className="text-2xl font-bold text-gray-900 m-0">Cookies & Tracking</h2>
+                                    <Bell className="h-5 w-5 text-emerald-700" />
+                                    <h2 className="m-0 font-display text-2xl font-normal tracking-[-0.025em] text-gray-900">Cookies & Tracking</h2>
                                 </div>
                                 <p className="text-gray-600">
                                     We use cookies and similar tracking technologies to enhance your experience. You can control cookie preferences through your browser settings. Essential cookies are required for the platform to function properly.
                                 </p>
                             </section>
 
-                            <section className="p-6 bg-emerald-50 rounded-2xl">
+                            <section className="rounded-2xl border border-emerald-100 bg-emerald-50/60 p-6">
                                 <div className="flex items-center gap-3 mb-4">
-                                    <Mail className="h-6 w-6 text-emerald-600" />
-                                    <h2 className="text-2xl font-bold text-gray-900 m-0">Contact Us</h2>
+                                    <Mail className="h-5 w-5 text-emerald-700" />
+                                    <h2 className="m-0 font-display text-2xl font-normal tracking-[-0.025em] text-gray-900">Contact Us</h2>
                                 </div>
                                 <p className="text-gray-600 mb-4">If you have questions about this Privacy Policy, please contact us at:</p>
                                 <div className="text-gray-900">
@@ -156,9 +154,9 @@ export default function Privacy() {
             </div>
 
             {/* Simple Footer */}
-            <footer className="py-8 px-6 bg-gray-900 text-white">
+            <footer className="border-t border-gray-200/70 px-6 py-8">
                 <div className="max-w-7xl mx-auto text-center">
-                    <p className="text-gray-400 text-sm">© 2026 Hirevexa. All rights reserved.</p>
+                    <p className="text-sm text-gray-600">© 2026 Hirevexa. All rights reserved.</p>
                 </div>
             </footer>
         </div>

@@ -51,21 +51,19 @@ export default function Security() {
     ];
 
     return (
-        <div className="min-h-screen bg-white">
+        <div className="min-h-dvh bg-background font-sans text-gray-900 antialiased">
             {/* Navigation */}
-            <nav className="fixed top-0 left-0 right-0 z-50 bg-white/90 backdrop-blur-md border-b border-gray-100">
+            <nav className="fixed top-0 left-0 right-0 z-50 border-b border-gray-200/70 bg-white/80 backdrop-blur-md">
                 <div className="max-w-7xl mx-auto px-6 py-4">
                     <div className="flex items-center justify-between">
                         <Link to="/" className="flex items-center gap-2">
                             <img src={HirevexaLogo} alt="Hirevexa" className="h-8 w-8" />
-                            <span className="text-xl font-bold text-gray-900">Hirevexa</span>
+                            <span className="font-display text-lg font-medium tracking-[-0.03em] text-gray-900">Hirevexa</span>
                         </Link>
-                        <Link to="/">
-                            <Button variant="ghost" size="sm" className="gap-2">
+                        <Button asChild variant="ghost" size="sm" className="gap-2"><Link to="/">
                                 <ArrowLeft className="h-4 w-4" />
                                 Back to Home
-                            </Button>
-                        </Link>
+                            </Link></Button>
                     </div>
                 </div>
             </nav>
@@ -80,11 +78,11 @@ export default function Security() {
                     >
                         {/* Header */}
                         <div className="text-center mb-16">
-                            <div className="inline-flex items-center justify-center w-16 h-16 bg-emerald-100 rounded-2xl mb-6">
-                                <Shield className="h-8 w-8 text-emerald-600" />
+                            <div className="mb-6 inline-flex h-14 w-14 items-center justify-center rounded-2xl border border-gray-200/70 bg-white">
+                                <Shield className="h-6 w-6 text-emerald-700" />
                             </div>
-                            <h1 className="text-4xl font-bold text-gray-900 mb-4">Security at Hirevexa</h1>
-                            <p className="text-xl text-gray-600 max-w-2xl mx-auto">
+                            <h1 className="mb-4 font-display text-4xl font-light tracking-[-0.04em] text-gray-900 sm:text-5xl">Security at Hirevexa</h1>
+                            <p className="mx-auto max-w-2xl text-lg font-light leading-relaxed text-gray-600 sm:text-xl">
                                 We take security seriously. Your candidate data is protected with enterprise-grade security measures and industry-leading compliance standards.
                             </p>
                         </div>
@@ -100,12 +98,12 @@ export default function Security() {
                                 <motion.div
                                     key={i}
                                     variants={fadeInUp}
-                                    className="p-6 bg-gray-50 rounded-2xl border border-gray-100 hover:border-emerald-200 transition-all"
+                                    className="rounded-2xl border border-gray-200/70 bg-white p-6 transition-colors hover:border-emerald-200"
                                 >
-                                    <div className="w-12 h-12 bg-emerald-100 rounded-xl flex items-center justify-center text-emerald-600 mb-4">
+                                    <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-full bg-emerald-50 text-emerald-700">
                                         {feature.icon}
                                     </div>
-                                    <h3 className="text-lg font-semibold text-gray-900 mb-2">{feature.title}</h3>
+                                    <h3 className="mb-2 text-lg font-medium text-gray-900">{feature.title}</h3>
                                     <p className="text-gray-600">{feature.description}</p>
                                 </motion.div>
                             ))}
@@ -113,17 +111,17 @@ export default function Security() {
 
                         {/* Certifications */}
                         <div className="mb-16">
-                            <h2 className="text-2xl font-bold text-gray-900 text-center mb-8">Certifications & Compliance</h2>
+                            <h2 className="mb-8 text-center font-display text-2xl font-light tracking-[-0.025em] text-gray-900 sm:text-3xl">Certifications & Compliance</h2>
                             <div className="flex flex-wrap justify-center gap-4">
                                 {certifications.map((cert, i) => (
                                     <motion.div
                                         key={i}
                                         variants={fadeInUp}
-                                        className="flex items-center gap-2 px-4 py-3 bg-emerald-50 rounded-xl border border-emerald-100"
+                                        className="flex items-center gap-2 rounded-full border border-emerald-100 bg-emerald-50/60 px-4 py-2.5"
                                     >
-                                        <CheckCircle2 className="h-5 w-5 text-emerald-600" />
+                                        <CheckCircle2 className="h-5 w-5 text-emerald-700" />
                                         <span className="font-medium text-gray-900">{cert.name}</span>
-                                        <span className="text-sm text-emerald-600">{cert.status}</span>
+                                        <span className="text-sm text-emerald-700">{cert.status}</span>
                                     </motion.div>
                                 ))}
                             </div>
@@ -131,9 +129,9 @@ export default function Security() {
 
                         {/* Security Practices */}
                         <div className="grid md:grid-cols-2 gap-8 mb-16">
-                            <div className="p-6 bg-gray-50 rounded-2xl">
-                                <h3 className="text-xl font-bold text-gray-900 mb-4 flex items-center gap-2">
-                                    <Globe className="h-5 w-5 text-emerald-600" />
+                            <div className="rounded-2xl border border-gray-200/70 bg-white p-6">
+                                <h3 className="mb-4 flex items-center gap-2 font-display text-xl font-normal tracking-[-0.025em] text-gray-900">
+                                    <Globe className="h-5 w-5 text-emerald-700" />
                                     Data Protection
                                 </h3>
                                 <ul className="space-y-3">
@@ -145,16 +143,16 @@ export default function Security() {
                                         'Penetration testing conducted quarterly'
                                     ].map((item, i) => (
                                         <li key={i} className="flex items-start gap-2 text-gray-600">
-                                            <CheckCircle2 className="h-5 w-5 text-emerald-600 flex-shrink-0 mt-0.5" />
+                                            <CheckCircle2 className="mt-0.5 h-5 w-5 flex-shrink-0 text-emerald-700" />
                                             {item}
                                         </li>
                                     ))}
                                 </ul>
                             </div>
 
-                            <div className="p-6 bg-gray-50 rounded-2xl">
-                                <h3 className="text-xl font-bold text-gray-900 mb-4 flex items-center gap-2">
-                                    <Key className="h-5 w-5 text-emerald-600" />
+                            <div className="rounded-2xl border border-gray-200/70 bg-white p-6">
+                                <h3 className="mb-4 flex items-center gap-2 font-display text-xl font-normal tracking-[-0.025em] text-gray-900">
+                                    <Key className="h-5 w-5 text-emerald-700" />
                                     Access Security
                                 </h3>
                                 <ul className="space-y-3">
@@ -166,7 +164,7 @@ export default function Security() {
                                         'Detailed audit logs and activity tracking'
                                     ].map((item, i) => (
                                         <li key={i} className="flex items-start gap-2 text-gray-600">
-                                            <CheckCircle2 className="h-5 w-5 text-emerald-600 flex-shrink-0 mt-0.5" />
+                                            <CheckCircle2 className="mt-0.5 h-5 w-5 flex-shrink-0 text-emerald-700" />
                                             {item}
                                         </li>
                                     ))}
@@ -175,25 +173,25 @@ export default function Security() {
                         </div>
 
                         {/* Vulnerability Reporting */}
-                        <div className="p-8 bg-emerald-50 rounded-2xl text-center">
-                            <AlertTriangle className="h-10 w-10 text-emerald-600 mx-auto mb-4" />
-                            <h3 className="text-xl font-bold text-gray-900 mb-2">Responsible Disclosure</h3>
+                        <div className="rounded-[1.5rem] border border-gray-200/70 bg-white p-8 text-center shadow-[0_1px_2px_rgba(0,0,0,0.03),0_12px_32px_-20px_rgba(0,0,0,0.12)]">
+                            <AlertTriangle className="mx-auto mb-4 h-8 w-8 text-emerald-700" />
+                            <h3 className="mb-2 font-display text-xl font-normal tracking-[-0.025em] text-gray-900">Responsible Disclosure</h3>
                             <p className="text-gray-600 mb-4 max-w-2xl mx-auto">
                                 If you discover a security vulnerability, please report it to our security team. We appreciate responsible disclosure and will work with you to address the issue promptly.
                             </p>
-                            <Button className="bg-emerald-600 hover:bg-emerald-700">
+                            <Button>
                                 Report a Vulnerability
                             </Button>
-                            <p className="text-sm text-gray-500 mt-4">-@gmail.com</p>
+                            <p className="mt-4 text-sm text-gray-600">-@gmail.com</p>
                         </div>
                     </motion.div>
                 </div>
             </div>
 
             {/* Simple Footer */}
-            <footer className="py-8 px-6 bg-gray-900 text-white">
+            <footer className="border-t border-gray-200/70 px-6 py-8">
                 <div className="max-w-7xl mx-auto text-center">
-                    <p className="text-gray-400 text-sm">© 2026 Hirevexa. All rights reserved.</p>
+                    <p className="text-sm text-gray-600">© 2026 Hirevexa. All rights reserved.</p>
                 </div>
             </footer>
         </div>

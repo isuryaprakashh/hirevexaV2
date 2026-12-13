@@ -111,7 +111,7 @@ export function JobDetailPage() {
 
       <Tabs defaultValue="pipeline">
         <TabsList aria-label="Job sections">
-          <TabsTrigger value="pipeline">Pipeline <span className="ml-1 text-gray-400 tabular-nums">{job.stats.total}</span></TabsTrigger>
+          <TabsTrigger value="pipeline">Pipeline <span className="ml-1 text-gray-600 tabular-nums">{job.stats.total}</span></TabsTrigger>
           <TabsTrigger value="setup">Job setup</TabsTrigger>
         </TabsList>
         <TabsContent value="pipeline">

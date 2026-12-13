@@ -61,7 +61,7 @@ function NotesEditor({ application, onSaved }) {
       />
       <div className="mt-3 flex items-center gap-3">
         <Button variant="outline" size="sm" loading={saving} disabled={!dirty} onClick={save}>Save notes</Button>
-        {!dirty && application.notes && <span className="text-[13px] text-gray-500">Saved</span>}
+        {!dirty && application.notes && <span className="text-[13px] text-gray-600">Saved</span>}
       </div>
     </section>
   );
@@ -136,10 +136,10 @@ export function ResumeFitTab({ application }) {
         {parts.map((part) => (
           <div key={part.label}>
             <dt className="text-sm text-gray-600">{part.label}</dt>
-            <dd className={cn('font-display text-2xl font-extrabold tracking-tight tabular-nums', TONE_TEXT[scoreTone(part.value)])}>
+            <dd className={cn('font-display text-3xl font-light tracking-[-0.04em] tabular-nums', TONE_TEXT[scoreTone(part.value)])}>
               {part.value ?? '–'}
             </dd>
-            <dd className="mt-1 text-[13px] text-gray-500">{part.help}</dd>
+            <dd className="mt-1 text-[13px] text-gray-600">{part.help}</dd>
           </div>
         ))}
       </dl>
@@ -149,7 +149,7 @@ export function ResumeFitTab({ application }) {
       </section>
       <section aria-label="Resume text" className="max-w-3xl">
         <SectionLabel className="mb-3">Resume text</SectionLabel>
-        <div tabIndex={0} className="max-h-[32rem] overflow-y-auto rounded-xl border border-gray-200 bg-gray-50 p-5 outline-none focus-visible:outline-2 focus-visible:outline-emerald-600">
+        <div tabIndex={0} className="max-h-[32rem] overflow-y-auto rounded-2xl border border-gray-200/70 bg-white p-5 outline-none focus-visible:outline-2 focus-visible:outline-emerald-600">
           <PlainText text={resume.text} className="font-mono text-[13px]" />
         </div>
       </section>
@@ -160,8 +160,8 @@ export function ResumeFitTab({ application }) {
 function NotDoneYet({ title, body, application }) {
   const paths = usePaths();
   return (
-    <div className="max-w-xl rounded-2xl border border-dashed border-gray-200 p-6">
-      <p className="font-display text-base font-bold tracking-tight text-gray-900">{title}</p>
+    <div className="max-w-xl rounded-2xl border border-dashed border-gray-300/80 bg-white/60 p-6">
+      <p className="font-display text-xl font-light tracking-[-0.025em] text-gray-900">{title}</p>
       <p className="mt-1.5 mb-4 text-sm leading-relaxed text-gray-600">{body}</p>
       <ShareLink url={candidateUrl(paths, application)} label="Candidate link" />
     </div>
@@ -182,25 +182,25 @@ export function AssessmentTab({ application }) {
   return (
     <div className="max-w-3xl">
       <p className="text-sm text-gray-600">
-        <span className={cn('font-display text-2xl font-extrabold tracking-tight tabular-nums', TONE_TEXT[scoreTone(assessment.score)])}>{assessment.score}</span>
+        <span className={cn('font-display text-3xl font-light tracking-[-0.04em] tabular-nums', TONE_TEXT[scoreTone(assessment.score)])}>{assessment.score}</span>
         <span className="ml-2">{assessment.earned_points} of {assessment.total_points} points · submitted {formatDate(assessment.submitted_at)}</span>
       </p>
-      <ol className="mt-6 divide-y divide-gray-200 border-y border-gray-200">
+      <ol className="mt-6 divide-y divide-gray-200/70 rounded-2xl border border-gray-200/70 bg-white px-4 sm:px-6">
         {assessment.answers.map((answer, index) => (
           <li key={answer.question_id} className="py-5">
             <div className="flex items-start justify-between gap-4">
-              <p className="text-sm font-medium text-gray-900"><span className="text-gray-400 tabular-nums">{index + 1}. </span>{answer.prompt}</p>
+              <p className="text-sm font-medium text-gray-900"><span className="text-gray-600 tabular-nums">{index + 1}. </span>{answer.prompt}</p>
               <p className="shrink-0 text-right text-[13px]">
-                <span className={cn('font-semibold', answer.correct ? 'text-emerald-700' : 'text-rose-700')}>
+                <span className={cn('font-medium', answer.correct ? 'text-emerald-700' : 'text-rose-700')}>
                   {answer.type === 'mcq' ? (answer.correct ? 'Correct' : 'Incorrect') : (answer.correct ? 'Good answer' : 'Weak answer')}
                 </span>
-                <span className="block text-gray-500 tabular-nums">{answer.earned} / {answer.points}</span>
+                <span className="block text-gray-600 tabular-nums">{answer.earned} / {answer.points}</span>
               </p>
             </div>
             {answer.response
               ? <p className="mt-2 border-l-2 border-gray-200 pl-3 text-sm leading-relaxed whitespace-pre-line text-gray-700">{answer.response}</p>
-              : <p className="mt-2 text-sm text-gray-500">No answer given.</p>}
-            {answer.feedback && <p className="mt-2 text-[13px] text-gray-500">{answer.feedback}</p>}
+              : <p className="mt-2 text-sm text-gray-600">No answer given.</p>}
+            {answer.feedback && <p className="mt-2 text-[13px] text-gray-600">{answer.feedback}</p>}
           </li>
         ))}
       </ol>
@@ -226,7 +226,7 @@ export function InterviewTab({ application }) {
     <div className="max-w-3xl">
       <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-gray-600">
         {interview.score != null && (
-          <span className={cn('font-display text-2xl font-extrabold tracking-tight tabular-nums', TONE_TEXT[scoreTone(interview.score)])}>{interview.score}</span>
+          <span className={cn('font-display text-3xl font-light tracking-[-0.04em] tabular-nums', TONE_TEXT[scoreTone(interview.score)])}>{interview.score}</span>
         )}
         <span>{interview.turns.length} of {interview.question_count} questions answered</span>
         {active ? (
@@ -239,15 +239,15 @@ export function InterviewTab({ application }) {
         )}
       </p>
 
-      <ol className="mt-6 divide-y divide-gray-200 border-y border-gray-200">
+      <ol className="mt-6 divide-y divide-gray-200/70 rounded-2xl border border-gray-200/70 bg-white px-4 sm:px-6">
         {interview.turns.map((turn, index) => (
           <li key={index} className="py-6">
             <div className="flex items-start justify-between gap-4">
-              <p className="text-sm font-medium text-gray-900"><span className="text-gray-400 tabular-nums">{index + 1}. </span>{turn.question}</p>
+              <p className="text-sm font-medium text-gray-900"><span className="text-gray-600 tabular-nums">{index + 1}. </span>{turn.question}</p>
               {turn.rating != null && (
-                <p className="shrink-0 text-[13px] text-gray-500">
+                <p className="shrink-0 text-[13px] text-gray-600">
                   <span className="sr-only">Rating: </span>
-                  <span className={cn('font-display text-lg font-bold tabular-nums', TONE_TEXT[scoreTone(turn.rating * 10)])}>{turn.rating}</span> / 10
+                  <span className={cn('font-display text-xl font-light tabular-nums', TONE_TEXT[scoreTone(turn.rating * 10)])}>{turn.rating}</span> / 10
                 </p>
               )}
             </div>
@@ -257,8 +257,8 @@ export function InterviewTab({ application }) {
         ))}
         {active && interview.current_question && (
           <li className="py-6">
-            <p className="text-sm font-medium text-gray-900"><span className="text-gray-400 tabular-nums">{interview.turns.length + 1}. </span>{interview.current_question}</p>
-            <p className="mt-2 text-sm text-gray-500">Waiting for the candidate&apos;s answer…</p>
+            <p className="text-sm font-medium text-gray-900"><span className="text-gray-600 tabular-nums">{interview.turns.length + 1}. </span>{interview.current_question}</p>
+            <p className="mt-2 text-sm text-gray-600">Waiting for the candidate&apos;s answer…</p>
           </li>
         )}
       </ol>

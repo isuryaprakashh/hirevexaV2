@@ -15,21 +15,19 @@ const fadeInUp = {
 
 export default function Terms() {
     return (
-        <div className="min-h-screen bg-white">
+        <div className="min-h-dvh bg-background font-sans text-gray-900 antialiased">
             {/* Navigation */}
-            <nav className="fixed top-0 left-0 right-0 z-50 bg-white/90 backdrop-blur-md border-b border-gray-100">
+            <nav className="fixed top-0 left-0 right-0 z-50 border-b border-gray-200/70 bg-white/80 backdrop-blur-md">
                 <div className="max-w-7xl mx-auto px-6 py-4">
                     <div className="flex items-center justify-between">
                         <Link to="/" className="flex items-center gap-2">
                             <img src={HirevexaLogo} alt="Hirevexa" className="h-8 w-8" />
-                            <span className="text-xl font-bold text-gray-900">Hirevexa</span>
+                            <span className="font-display text-lg font-medium tracking-[-0.03em] text-gray-900">Hirevexa</span>
                         </Link>
-                        <Link to="/">
-                            <Button variant="ghost" size="sm" className="gap-2">
+                        <Button asChild variant="ghost" size="sm" className="gap-2"><Link to="/">
                                 <ArrowLeft className="h-4 w-4" />
                                 Back to Home
-                            </Button>
-                        </Link>
+                            </Link></Button>
                     </div>
                 </div>
             </nav>
@@ -44,29 +42,29 @@ export default function Terms() {
                     >
                         {/* Header */}
                         <div className="text-center mb-12">
-                            <div className="inline-flex items-center justify-center w-16 h-16 bg-emerald-100 rounded-2xl mb-6">
-                                <FileText className="h-8 w-8 text-emerald-600" />
+                            <div className="mb-6 inline-flex h-14 w-14 items-center justify-center rounded-2xl border border-gray-200/70 bg-white">
+                                <FileText className="h-6 w-6 text-emerald-700" />
                             </div>
-                            <h1 className="text-4xl font-bold text-gray-900 mb-4">Terms of Service</h1>
+                            <h1 className="mb-4 font-display text-4xl font-light tracking-[-0.04em] text-gray-900 sm:text-5xl">Terms of Service</h1>
                             <p className="text-gray-600">Last updated: January 14, 2026</p>
                         </div>
 
                         {/* Content Sections */}
                         <div className="prose prose-lg max-w-none">
-                            <section className="mb-10 p-6 bg-gray-50 rounded-2xl">
+                            <section className="mb-6 rounded-2xl border border-gray-200/70 bg-white p-6 sm:p-8">
                                 <div className="flex items-center gap-3 mb-4">
-                                    <CheckCircle className="h-6 w-6 text-emerald-600" />
-                                    <h2 className="text-2xl font-bold text-gray-900 m-0">Acceptance of Terms</h2>
+                                    <CheckCircle className="h-5 w-5 text-emerald-700" />
+                                    <h2 className="m-0 font-display text-2xl font-normal tracking-[-0.025em] text-gray-900">Acceptance of Terms</h2>
                                 </div>
                                 <p className="text-gray-600 m-0">
                                     By accessing or using Hirevexa&apos;s AI-powered HR platform, you agree to be bound by these Terms of Service and all applicable laws and regulations. If you do not agree with any of these terms, you are prohibited from using or accessing this service.
                                 </p>
                             </section>
 
-                            <section className="mb-10 p-6 bg-gray-50 rounded-2xl">
+                            <section className="mb-6 rounded-2xl border border-gray-200/70 bg-white p-6 sm:p-8">
                                 <div className="flex items-center gap-3 mb-4">
-                                    <Scale className="h-6 w-6 text-emerald-600" />
-                                    <h2 className="text-2xl font-bold text-gray-900 m-0">Use License</h2>
+                                    <Scale className="h-5 w-5 text-emerald-700" />
+                                    <h2 className="m-0 font-display text-2xl font-normal tracking-[-0.025em] text-gray-900">Use License</h2>
                                 </div>
                                 <div className="space-y-4 text-gray-600">
                                     <p>Permission is granted to temporarily access and use Hirevexa for personal or commercial HR purposes, subject to the following conditions:</p>
@@ -80,10 +78,10 @@ export default function Terms() {
                                 </div>
                             </section>
 
-                            <section className="mb-10 p-6 bg-gray-50 rounded-2xl">
+                            <section className="mb-6 rounded-2xl border border-gray-200/70 bg-white p-6 sm:p-8">
                                 <div className="flex items-center gap-3 mb-4">
-                                    <FileText className="h-6 w-6 text-emerald-600" />
-                                    <h2 className="text-2xl font-bold text-gray-900 m-0">User Responsibilities</h2>
+                                    <FileText className="h-5 w-5 text-emerald-700" />
+                                    <h2 className="m-0 font-display text-2xl font-normal tracking-[-0.025em] text-gray-900">User Responsibilities</h2>
                                 </div>
                                 <div className="space-y-4 text-gray-600">
                                     <p>As a user of Hirevexa, you are responsible for:</p>
@@ -97,10 +95,10 @@ export default function Terms() {
                                 </div>
                             </section>
 
-                            <section className="mb-10 p-6 bg-gray-50 rounded-2xl">
+                            <section className="mb-6 rounded-2xl border border-gray-200/70 bg-white p-6 sm:p-8">
                                 <div className="flex items-center gap-3 mb-4">
-                                    <Ban className="h-6 w-6 text-emerald-600" />
-                                    <h2 className="text-2xl font-bold text-gray-900 m-0">Prohibited Activities</h2>
+                                    <Ban className="h-5 w-5 text-emerald-700" />
+                                    <h2 className="m-0 font-display text-2xl font-normal tracking-[-0.025em] text-gray-900">Prohibited Activities</h2>
                                 </div>
                                 <p className="text-gray-600 mb-4">You agree not to engage in any of the following prohibited activities:</p>
                                 <ul className="list-disc pl-6 text-gray-600 space-y-2">
@@ -113,20 +111,20 @@ export default function Terms() {
                                 </ul>
                             </section>
 
-                            <section className="mb-10 p-6 bg-gray-50 rounded-2xl">
+                            <section className="mb-6 rounded-2xl border border-gray-200/70 bg-white p-6 sm:p-8">
                                 <div className="flex items-center gap-3 mb-4">
-                                    <AlertTriangle className="h-6 w-6 text-emerald-600" />
-                                    <h2 className="text-2xl font-bold text-gray-900 m-0">Disclaimer</h2>
+                                    <AlertTriangle className="h-5 w-5 text-emerald-700" />
+                                    <h2 className="m-0 font-display text-2xl font-normal tracking-[-0.025em] text-gray-900">Disclaimer</h2>
                                 </div>
                                 <p className="text-gray-600">
                                     Hirevexa provides AI-powered resume analysis and candidate insights as decision-support tools. The service is provided &quot;as is&quot; without warranties of any kind. While our AI strives for accuracy, final hiring decisions should always involve human judgment and compliance with applicable employment laws. We do not guarantee specific hiring outcomes or candidate quality.
                                 </p>
                             </section>
 
-                            <section className="mb-10 p-6 bg-gray-50 rounded-2xl">
+                            <section className="mb-6 rounded-2xl border border-gray-200/70 bg-white p-6 sm:p-8">
                                 <div className="flex items-center gap-3 mb-4">
-                                    <RefreshCw className="h-6 w-6 text-emerald-600" />
-                                    <h2 className="text-2xl font-bold text-gray-900 m-0">Subscription & Billing</h2>
+                                    <RefreshCw className="h-5 w-5 text-emerald-700" />
+                                    <h2 className="m-0 font-display text-2xl font-normal tracking-[-0.025em] text-gray-900">Subscription & Billing</h2>
                                 </div>
                                 <div className="space-y-4 text-gray-600">
                                     <ul className="list-disc pl-6 space-y-2">
@@ -139,20 +137,20 @@ export default function Terms() {
                                 </div>
                             </section>
 
-                            <section className="mb-10 p-6 bg-gray-50 rounded-2xl">
+                            <section className="mb-6 rounded-2xl border border-gray-200/70 bg-white p-6 sm:p-8">
                                 <div className="flex items-center gap-3 mb-4">
-                                    <Gavel className="h-6 w-6 text-emerald-600" />
-                                    <h2 className="text-2xl font-bold text-gray-900 m-0">Governing Law</h2>
+                                    <Gavel className="h-5 w-5 text-emerald-700" />
+                                    <h2 className="m-0 font-display text-2xl font-normal tracking-[-0.025em] text-gray-900">Governing Law</h2>
                                 </div>
                                 <p className="text-gray-600">
                                     These terms and conditions are governed by and construed in accordance with the laws of the State of California, and you irrevocably submit to the exclusive jurisdiction of the courts in that State or location.
                                 </p>
                             </section>
 
-                            <section className="p-6 bg-emerald-50 rounded-2xl">
+                            <section className="rounded-2xl border border-emerald-100 bg-emerald-50/60 p-6">
                                 <div className="flex items-center gap-3 mb-4">
-                                    <FileText className="h-6 w-6 text-emerald-600" />
-                                    <h2 className="text-2xl font-bold text-gray-900 m-0">Contact</h2>
+                                    <FileText className="h-5 w-5 text-emerald-700" />
+                                    <h2 className="m-0 font-display text-2xl font-normal tracking-[-0.025em] text-gray-900">Contact</h2>
                                 </div>
                                 <p className="text-gray-600 mb-4">For questions about these Terms of Service, contact us at:</p>
                                 <div className="text-gray-900">
@@ -167,9 +165,9 @@ export default function Terms() {
             </div>
 
             {/* Simple Footer */}
-            <footer className="py-8 px-6 bg-gray-900 text-white">
+            <footer className="border-t border-gray-200/70 px-6 py-8">
                 <div className="max-w-7xl mx-auto text-center">
-                    <p className="text-gray-400 text-sm">© 2026 Hirevexa. All rights reserved.</p>
+                    <p className="text-sm text-gray-600">© 2026 Hirevexa. All rights reserved.</p>
                 </div>
             </footer>
         </div>

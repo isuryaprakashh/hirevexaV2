@@ -2,15 +2,14 @@
 from __future__ import annotations
 
 from flask import Blueprint, jsonify, request
-from sqlalchemy import select
 
 from api.serializers import application_detail, application_summary
 from api.validation import email_field, json_body, line_field, string_field, uploaded_resume
 from config import Config
-from db import Application, session_scope
-from db.models import STAGES
-from errors import ValidationError
-from security.auth import current_user, require_auth
+from db.documents import STAGES
+from db.repositories import applications
+from errors import NotFound, ValidationError
+from security.auth import current_user, require_recruiter
 from services import application_service, job_service
 from services.chat_service import chat_service
 
@@ -26,52 +25,44 @@ def _stage(value: object) -> str:
 
 
 @applications_bp.route("/jobs/<job_id>/applications", methods=["GET"])
-@require_auth
+@require_recruiter
 def list_applications(job_id: str):
     """A job's applications, newest first. ``?stage=`` filters the pipeline."""
     stage = request.args.get("stage", "").strip()
-    with session_scope() as session:
-        job = job_service.owned_job(session, current_user().id, job_id)
-        query = select(Application).where(Application.job_id == job.id)
-        if stage:
-            query = query.where(Application.stage == _stage(stage))
-        applications = session.scalars(query.order_by(Application.created_at.desc())).all()
-        return jsonify({
-            "applications": [application_summary(application, job.title) for application in applications]
-        })
+    job = job_service.owned_job(current_user()["id"], job_id)
+    rows = applications.list_for_job(job["id"], _stage(stage) if stage else None)
+    return jsonify({"applications": [application_summary(row, job["title"]) for row in rows]})
 
 
 @applications_bp.route("/jobs/<job_id>/applications", methods=["POST"])
-@require_auth
+@require_recruiter
 def add_application(job_id: str):
     """The recruiter adds a candidate by hand (multipart: ``resume``, ``name?``, ``email?``).
 
     Name and email default to what the resume parser found. No email is sent:
-    the recruiter decides whether to pass the candidate link on.
+    the recruiter decides whether to pass the candidate link on. The same
+    person may be added more than once on purpose (a second resume version).
     """
+    job = job_service.owned_job(current_user()["id"], job_id)
     parsed = uploaded_resume()
     name = line_field(
         request.form, "name", max_chars=Config.MAX_NAME_CHARS, required=False, label="Name"
     ) or parsed.name[:Config.MAX_NAME_CHARS] or _DEFAULT_NAME
     email = email_field(request.form, required=False) or parsed.email.lower()[:Config.MAX_EMAIL_CHARS]
-    with session_scope() as session:
-        job = job_service.owned_job(session, current_user().id, job_id)
-        application = application_service.create(session, job, parsed, name, email, parsed.phone)
-        summary = application_summary(application, job.title)
-    application_service.schedule_analysis(application.id)
-    return jsonify({"application": summary}), 201
+    application = application_service.create(job, parsed, name, email, parsed.phone, unique_email=False)
+    application_service.schedule_analysis(application["id"])
+    return jsonify({"application": application_summary(application, job["title"])}), 201
 
 
 @applications_bp.route("/applications/<application_id>", methods=["GET"])
-@require_auth
+@require_recruiter
 def get_application(application_id: str):
-    with session_scope() as session:
-        application = job_service.owned_application(session, current_user().id, application_id)
-        return jsonify({"application": application_detail(application, application.job.title)})
+    application, job = job_service.owned_application(current_user()["id"], application_id)
+    return jsonify({"application": application_detail(application, job["title"])})
 
 
 @applications_bp.route("/applications/<application_id>", methods=["PATCH"])
-@require_auth
+@require_recruiter
 def update_application(application_id: str):
     """Body: ``{stage?, notes?}``. The recruiter may move a candidate to any stage."""
     data = json_body()
@@ -82,31 +73,30 @@ def update_application(application_id: str):
         changes["notes"] = string_field(
             data, "notes", max_chars=Config.MAX_NOTES_CHARS, required=False, label="Notes"
         )
-    with session_scope() as session:
-        application = job_service.owned_application(session, current_user().id, application_id)
-        for name, value in changes.items():
-            setattr(application, name, value)
-        session.flush()
-        return jsonify({"application": application_detail(application, application.job.title)})
+    application, job = job_service.owned_application(current_user()["id"], application_id)
+    if changes:
+        application = applications.update(application_id, changes)
+        if application is None:
+            raise NotFound("Application not found")
+    return jsonify({"application": application_detail(application, job["title"])})
 
 
 @applications_bp.route("/applications/<application_id>", methods=["DELETE"])
-@require_auth
+@require_recruiter
 def delete_application(application_id: str):
-    with session_scope() as session:
-        session.delete(job_service.owned_application(session, current_user().id, application_id))
+    application, _ = job_service.owned_application(current_user()["id"], application_id)
+    applications.delete(application["id"])
     return jsonify({"ok": True})
 
 
 @applications_bp.route("/applications/<application_id>/ask", methods=["POST"])
-@require_auth
+@require_recruiter
 def ask(application_id: str):
     """Body: ``{message}`` -> ``{reply, sources}``, answered from the stored resume.
 
     Answers with 503 ``ai_unavailable`` when no language model is reachable.
     """
     message = string_field(json_body(), "message", max_chars=Config.MAX_MESSAGE_CHARS, label="Message")
-    with session_scope() as session:
-        resume_text = job_service.owned_application(session, current_user().id, application_id).resume_text
-    answer = chat_service.answer(message, resume_text)
+    application, _ = job_service.owned_application(current_user()["id"], application_id)
+    answer = chat_service.answer(message, application["resume_text"])
     return jsonify({"reply": answer["reply"], "sources": answer["sources"]})

@@ -27,7 +27,7 @@ export function InterviewIntro({ token, questionCount, onJourney }) {
 
   return (
     <FadeIn>
-      <h2 className="font-display text-2xl font-extrabold tracking-tight">Interview</h2>
+      <h2 className="font-display text-3xl font-light tracking-[-0.04em]">Interview</h2>
       <p className="mt-2 max-w-xl text-[15px] leading-relaxed text-gray-600">
         {questionCount ? `${questionCount} questions` : 'A few questions'} from an AI interviewer, one at a time. You type your answers (or dictate them), and there is no clock: take the time you need.
       </p>
@@ -86,7 +86,7 @@ export function InterviewStep({ token, interview, onJourney }) {
     <form onSubmit={send} noValidate className="max-w-2xl">
       <div className="flex items-baseline justify-between gap-4">
         <p className="text-sm font-medium text-gray-900" aria-live="polite">Question {number} of {count}</p>
-        <p className="text-[13px] text-gray-500">No time limit</p>
+        <p className="text-[13px] text-gray-600">No time limit</p>
       </div>
       <Meter value={((number - 1) / count) * 100} tone="good" className="mt-2" />
 
@@ -98,7 +98,7 @@ export function InterviewStep({ token, interview, onJourney }) {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.25 }}
-          className="mt-8 font-display text-xl leading-snug font-bold tracking-tight sm:text-2xl"
+          className="mt-8 font-display text-2xl leading-snug font-light tracking-[-0.025em] sm:text-[1.75rem]"
         >
           {interview.current_question}
         </motion.h2>
@@ -125,7 +125,7 @@ export function InterviewStep({ token, interview, onJourney }) {
           </Button>
         )}
       </div>
-      {busy && <p role="status" className="mt-4 text-sm text-gray-500">Sending your answer…</p>}
+      {busy && <p role="status" className="mt-4 text-sm text-gray-600">Sending your answer…</p>}
     </form>
   );
 }

@@ -7,7 +7,7 @@ Rules enforced here, on the server, because the browser cannot be trusted:
   period is recorded for the recruiter to see but earns no points
   (``late: true``). It is still accepted, so the candidate is not stranded
   and can go on to the interview.
-* One submission only. The write is a conditional UPDATE, so two simultaneous
+* One submission only. The write is conditional, so two simultaneous
   submissions cannot both be stored; the loser gets 409.
 * Multiple choice is graded exactly. Written answers are graded by the LLM
   against the recruiter's ``guidance``; when no model is reachable they stay
@@ -20,11 +20,9 @@ import logging
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 
-from sqlalchemy import update
-
 from config import Config
-from db import Application, session_scope
-from db.models import iso, utcnow
+from db.documents import Record, has_assessment, iso, utcnow
+from db.repositories import applications
 from errors import Conflict, ValidationError
 from services import application_service, prompts
 from services.assessment_schema import QUESTION_MCQ, public_questions
@@ -95,16 +93,9 @@ class AssessmentService:
     # ------------------------------------------------------------- questions
     def questions_for(self, token: str) -> dict:
         """The questions without answers; starts the clock on the first call."""
-        with session_scope() as session:
-            application = application_service.by_token(session, token)
-            assessment = application.job.assessment
-            if not application.job.has_assessment:
-                raise Conflict("This job has no assessment", code="no_assessment")
-            if application.assessment is not None:
-                raise Conflict("The assessment was already submitted", code="assessment_submitted")
-            if application.assessment_started_at is None:
-                application.assessment_started_at = utcnow()
-            started_at = application.assessment_started_at
+        application, job = self._open(token)
+        assessment = job["assessment"]
+        started_at = application["assessment_started_at"] or applications.start_assessment_clock(application["id"])
         return {
             "time_limit_minutes": assessment["time_limit_minutes"],
             "questions": public_questions(assessment),
@@ -116,15 +107,9 @@ class AssessmentService:
     def submit(self, token: str, raw_answers: object) -> None:
         """Grade and store the candidate's only submission."""
         now = utcnow()
-        with session_scope() as session:
-            application = application_service.by_token(session, token)
-            if not application.job.has_assessment:
-                raise Conflict("This job has no assessment", code="no_assessment")
-            if application.assessment is not None:
-                raise Conflict("The assessment was already submitted", code="assessment_submitted")
-            application_id = application.id
-            assessment = application.job.assessment
-            started_at = application.assessment_started_at
+        application, job = self._open(token)
+        assessment = job["assessment"]
+        started_at = application["assessment_started_at"]
 
         questions = assessment["questions"]
         responses = normalise_answers(questions, raw_answers)
@@ -144,20 +129,23 @@ class AssessmentService:
             "answers": answers,
         }
 
-        with session_scope() as session:
-            stored = session.execute(
-                update(Application)
-                .where(Application.id == application_id, Application.assessment.is_(None))
-                .values(assessment=submission, assessment_score=score, updated_at=now)
-            )
-            if stored.rowcount == 0:
-                raise Conflict("The assessment was already submitted", code="assessment_submitted")
-            # Automatic stage change only; a stage the recruiter chose is kept.
-            session.execute(
-                update(Application)
-                .where(Application.id == application_id, Application.stage == _STAGE_BEFORE)
-                .values(stage=_STAGE_AFTER)
-            )
+        # Conditional write: of two simultaneous submissions only one is stored.
+        # The stage moves automatically only from "applied"; a stage the
+        # recruiter chose is kept.
+        if not applications.store_assessment(
+            application["id"], submission, score, advance=((_STAGE_BEFORE,), _STAGE_AFTER)
+        ):
+            raise Conflict("The assessment was already submitted", code="assessment_submitted")
+
+    @staticmethod
+    def _open(token: str) -> tuple[Record, Record]:
+        """``(application, job)`` when the assessment can still be taken, else 409."""
+        application, job = application_service.by_token(token)
+        if not has_assessment(job):
+            raise Conflict("This job has no assessment", code="no_assessment")
+        if application["assessment"] is not None:
+            raise Conflict("The assessment was already submitted", code="assessment_submitted")
+        return application, job
 
     # --------------------------------------------------------------- grading
     def _grade(self, questions: list[dict], responses: dict[str, object], late: bool) -> list[dict]:

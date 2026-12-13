@@ -11,8 +11,8 @@ export function StageCounts({ stats, className }) {
     <dl className={cn('grid grid-cols-6 gap-0.5 text-center sm:gap-2', className)}>
       {STAGES.map((stage) => (
         <div key={stage.id} className="flex min-w-0 flex-col-reverse">
-          <dt className="truncate text-[10px] text-gray-500 sm:text-[11px]">{stage.label}</dt>
-          <dd className={cn('font-display text-base font-bold tabular-nums', stats[stage.id] ? 'text-gray-900' : 'text-gray-300')}>
+          <dt className="truncate text-[10px] text-gray-600 sm:text-[11px]">{stage.label}</dt>
+          <dd className={cn('font-display text-lg font-light tabular-nums', stats[stage.id] ? 'text-gray-900' : 'text-gray-500')}>
             {stats[stage.id]}
           </dd>
         </div>
@@ -25,20 +25,20 @@ export function StageCounts({ stats, className }) {
 export function JobList({ jobs }) {
   const paths = usePaths();
   return (
-    <ul className="divide-y divide-gray-200 border-y border-gray-200">
+    <ul className="divide-y divide-gray-200/70 rounded-2xl border border-gray-200/70 bg-white">
       {jobs.map((job) => (
-        <li key={job.id} className="relative grid gap-4 py-5 hover:bg-gray-50/70 md:grid-cols-[minmax(0,1fr)_27rem] md:items-center md:gap-8 md:px-3">
+        <li key={job.id} className="relative grid gap-4 px-4 py-5 transition-colors first:rounded-t-2xl last:rounded-b-2xl hover:bg-gray-50/70 sm:px-5 md:grid-cols-[minmax(0,1fr)_27rem] md:items-center md:gap-8">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <Link
                 to={paths.job(job.id)}
-                className="font-display text-base font-bold tracking-tight text-gray-900 outline-none after:absolute after:inset-0 focus-visible:after:rounded-lg focus-visible:after:outline-2 focus-visible:after:outline-emerald-600"
+                className="font-display text-base font-medium tracking-[-0.015em] text-gray-900 outline-none after:absolute after:inset-0 focus-visible:after:rounded-2xl focus-visible:after:outline-2 focus-visible:after:outline-offset-[-2px] focus-visible:after:outline-emerald-600"
               >
                 {job.title}
               </Link>
               <JobStatusBadge status={job.status} />
             </div>
-            <p className="mt-1 truncate text-[13px] text-gray-500">
+            <p className="mt-1 truncate text-[13px] text-gray-600">
               {[job.location, job.employment_type, `Posted ${timeAgo(job.created_at)}`].filter(Boolean).join(' · ')}
             </p>
           </div>
@@ -51,9 +51,9 @@ export function JobList({ jobs }) {
 
 export function JobListSkeleton({ rows = 3 }) {
   return (
-    <div role="status" aria-label="Loading jobs" className="divide-y divide-gray-200 border-y border-gray-200">
+    <div role="status" aria-label="Loading jobs" className="divide-y divide-gray-200/70 rounded-2xl border border-gray-200/70 bg-white">
       {Array.from({ length: rows }, (_, index) => (
-        <div key={index} className="flex items-center justify-between gap-6 py-5 md:px-3">
+        <div key={index} className="flex items-center justify-between gap-6 px-4 py-5 sm:px-5">
           <div className="space-y-2">
             <Skeleton className="h-5 w-52" />
             <Skeleton className="h-3 w-64 max-w-full" />

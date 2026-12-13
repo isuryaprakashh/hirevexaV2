@@ -4,3 +4,4 @@ export { PublicJobPage } from './candidate-journey/PublicJobPage';
 export { JourneyPage } from './candidate-journey/JourneyPage';
 export { BoardPage } from './job-board/BoardPage';
 export { LiveJobPage } from './job-board/LiveJobPage';
+export { ResumeScorePage } from './resume-score/ResumeScorePage';

@@ -65,7 +65,7 @@ function Step({ step, index, active, onActive }) {
             )}
         >
             <p className="font-mono text-sm font-medium text-emerald-700">0{index + 1}</p>
-            <h3 className="mt-3 font-display text-2xl font-extrabold tracking-tight text-gray-900 sm:text-4xl">{step.title}</h3>
+            <h3 className="mt-3 font-display text-2xl font-light tracking-[-0.04em] text-gray-900 sm:text-4xl">{step.title}</h3>
             <p className="mt-4 max-w-md text-lg leading-relaxed text-gray-600">{step.body}</p>
 
             <BrowserFrame address={step.address} className="mt-7 lg:hidden">
@@ -89,7 +89,7 @@ export default function HowItWorks() {
                         <SectionHeading
                             align="left"
                             eyebrow="How it works"
-                            title={<span id="how-title">Four steps, one link</span>}
+                            title={<span id="how-title">Four steps, one <em className="accent-serif text-emerald-700">link</em></span>}
                             body="The same link carries a candidate from application to interview, and brings back a scorecard."
                         />
                         <ol className="mt-6 lg:mt-0">

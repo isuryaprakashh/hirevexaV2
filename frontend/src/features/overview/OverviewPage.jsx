@@ -19,18 +19,18 @@ const TILES = [
 
 function StatTiles({ stats }) {
   return (
-    <dl className="grid grid-cols-2 overflow-hidden rounded-2xl border border-gray-200 lg:grid-cols-4">
+    <dl className="grid grid-cols-2 overflow-hidden rounded-[1.5rem] border border-gray-200/70 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03),0_12px_32px_-20px_rgba(0,0,0,0.12)] lg:grid-cols-4">
       {TILES.map((tile, index) => (
         <div
           key={tile.key}
           className={
-            'flex flex-col-reverse gap-1 border-gray-200 p-5 sm:p-6 '
+            'flex flex-col-reverse gap-1.5 border-gray-200/70 p-5 sm:p-6 '
             + (index % 2 ? 'border-l ' : '') + (index > 1 ? 'max-lg:border-t ' : '') + (index === 2 ? 'lg:border-l' : '')
           }
         >
           <dt className="text-sm text-gray-600">{tile.label}</dt>
-          <dd className="font-display text-3xl font-extrabold tracking-tight text-gray-900 tabular-nums sm:text-4xl">
-            {stats ? stats[tile.key] : <Skeleton className="h-9 w-12 sm:h-10" />}
+          <dd className="font-display text-4xl font-light tracking-[-0.04em] text-gray-900 tabular-nums sm:text-5xl">
+            {stats ? stats[tile.key] : <Skeleton className="h-10 w-12 sm:h-12" />}
           </dd>
         </div>
       ))}

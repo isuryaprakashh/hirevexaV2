@@ -8,33 +8,44 @@ from __future__ import annotations
 
 import logging
 
-from db.client import DatabaseConfigError, DatabaseError, get_db, ping, use_client, validate_uri
-from db.indexes import ensure_indexes
+from db.client import (
+    DatabaseConfigError,
+    DatabaseError,
+    DatabaseUnavailable,
+    get_db,
+    is_outage,
+    ping,
+    use_client,
+    validate_uri,
+)
 
 logger = logging.getLogger(__name__)
 
 __all__ = [
-    "DatabaseConfigError", "DatabaseError", "get_db", "init_db", "ping", "use_client", "validate_uri",
+    "DatabaseConfigError", "DatabaseError", "DatabaseUnavailable", "get_db", "init_db", "is_outage",
+    "ping", "use_client", "validate_uri",
 ]
 
 
 def init_db() -> bool:
-    """Create missing indexes. ``False`` (logged) when the server is unreachable.
+    """Connect and create missing indexes. ``False`` (logged) when the server is unreachable.
 
     A wrong or missing connection string raises ``DatabaseConfigError``: that
-    is a setup mistake the owner must fix, not an outage to ride out.
+    is a setup mistake the owner must fix, not an outage to ride out. After an
+    outage the indexes are created by the first operation that reaches the
+    server (see ``db.client.get_db``).
     """
     try:
-        ensure_indexes(get_db())
+        database = get_db()
     except DatabaseError as error:
-        # The driver's message lists host names only, never credentials.
+        # Only the exception type is logged: driver messages can name hosts.
         logger.error(
-            "MongoDB is not reachable; the API will answer 503 for data routes until it is. "
-            "On Atlas, check Network Access (your current IP address must be on the IP "
-            "allowlist), that the cluster is running, and the user name and password in "
-            "MONGODB_URI. Driver error: %s",
+            "MongoDB is not reachable (%s). The API answers 503 for data routes until it is. "
+            "On Atlas, check Network Access (this machine's public IP address must be on the "
+            "IP access list), that the cluster is running, and the user name and password "
+            "in MONGODB_URI.",
             type(error).__name__,
         )
         return False
-    logger.info("MongoDB ready (database %s)", get_db().name)
+    logger.info("MongoDB ready (database %s)", database.name)
     return True

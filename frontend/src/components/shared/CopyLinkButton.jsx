@@ -1,25 +1,8 @@
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
+import { copyText } from '@/lib/clipboard';
 import { Button } from '@/components/ui/button';
-
-async function copyText(text) {
-  if (navigator.clipboard?.writeText) {
-    await navigator.clipboard.writeText(text);
-    return;
-  }
-  // Clipboard API is unavailable on plain-http origins.
-  const area = document.createElement('textarea');
-  area.value = text;
-  area.setAttribute('readonly', '');
-  area.style.position = 'fixed';
-  area.style.opacity = '0';
-  document.body.appendChild(area);
-  area.select();
-  const copied = document.execCommand('copy');
-  area.remove();
-  if (!copied) throw new Error('copy failed');
-}
 
 /** Button that copies `url` and confirms in its own label. */
 export function CopyLinkButton({ url, label = 'Copy link', variant = 'outline', size, className }) {
@@ -50,7 +33,7 @@ export function CopyLinkButton({ url, label = 'Copy link', variant = 'outline', 
 /** A read-only link with a copy button beside it. */
 export function ShareLink({ url, label, className }) {
   return (
-    <div className={cn('flex items-center gap-2 rounded-xl border border-gray-200 bg-gray-50 py-1.5 pr-1.5 pl-3.5', className)}>
+    <div className={cn('flex items-center gap-2 rounded-full border border-gray-200 bg-white py-1.5 pr-1.5 pl-4 shadow-[0_1px_2px_rgba(0,0,0,0.04)]', className)}>
       <a
         href={url}
         target="_blank"
@@ -60,7 +43,7 @@ export function ShareLink({ url, label, className }) {
       >
         {url.replace(/^https?:\/\//, '')}
       </a>
-      <CopyLinkButton url={url} label="Copy" size="sm" className="bg-white" />
+      <CopyLinkButton url={url} label="Copy" size="sm" />
     </div>
   );
 }

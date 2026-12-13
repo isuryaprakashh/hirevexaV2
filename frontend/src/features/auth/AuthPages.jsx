@@ -20,7 +20,7 @@ const DISABLED_MESSAGE = 'This account has been disabled. If you think this is a
 /** What the side panel says, by the kind of account being created. */
 const SIDE = {
   recruiter: {
-    lead: 'One place for the whole hiring loop, from the job post to the decision.',
+    lead: <>One place for the whole hiring <em className="accent-serif text-emerald-700">loop</em>, from the job post to the decision.</>,
     points: [
       ['Post a job', 'Paste the description. The requirements and a tailored assessment are drafted for you to edit.'],
       ['Share one link', 'Candidates apply, take the assessment and do the AI interview from the same place.'],
@@ -29,7 +29,7 @@ const SIDE = {
     aside: <>Just looking? <Link to="/demo" className={textLink}>Open the live demo</Link>, no account needed.</>,
   },
   candidate: {
-    lead: 'Know how your resume reads before a recruiter does, and keep every application in one place.',
+    lead: <>Know how your resume <em className="accent-serif text-emerald-700">reads</em> before a recruiter does, and keep every application in one place.</>,
     points: [
       ['Score your resume', 'Seven checks, from measurable results to structure, with the exact lines worth rewriting.'],
       ['Check your fit', 'Compare your saved resume with any job on the board in one click, before you apply.'],
@@ -43,27 +43,27 @@ const SIDE = {
 function AuthLayout({ title, subtitle, side = SIDE.recruiter, children, footer }) {
   useDocumentTitle(title);
   return (
-    <div className="grid min-h-dvh bg-white font-sans text-gray-900 antialiased lg:grid-cols-2">
+    <div className="grid min-h-dvh bg-background font-sans text-gray-900 antialiased lg:grid-cols-2">
       <main className="flex flex-col px-6 py-8 sm:px-12">
         <div className="flex items-center justify-between">
           <Logo />
           <Link to={DOCS_PATH} className="rounded text-sm text-gray-600 outline-none hover:text-gray-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600">Docs</Link>
         </div>
         <FadeIn className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-12">
-          <h1 className="font-display text-3xl font-extrabold tracking-tight">{title}</h1>
-          <p className="mt-2 text-[15px] text-gray-600">{subtitle}</p>
+          <h1 className="font-display text-4xl font-light tracking-[-0.04em]">{title}</h1>
+          <p className="mt-3 text-[15px] font-light leading-relaxed text-gray-600">{subtitle}</p>
           <div className="mt-8">{children}</div>
           <p className="mt-8 text-sm text-gray-600">{footer}</p>
         </FadeIn>
       </main>
-      <aside className="hidden border-l border-gray-200 bg-gray-50 px-16 lg:flex lg:flex-col lg:justify-center">
-        <p className="max-w-md font-display text-2xl leading-snug font-bold tracking-tight">{side.lead}</p>
+      <aside className="m-4 hidden rounded-[1.5rem] border border-gray-200/70 bg-white px-16 shadow-[0_1px_2px_rgba(0,0,0,0.03),0_12px_32px_-20px_rgba(0,0,0,0.12)] lg:flex lg:flex-col lg:justify-center">
+        <p className="max-w-md font-display text-[2rem] leading-[1.15] font-light tracking-[-0.04em] text-gray-900">{side.lead}</p>
         <ol className="mt-10 max-w-md space-y-7">
           {side.points.map(([heading, body], index) => (
             <li key={heading} className="flex gap-4">
-              <span aria-hidden="true" className="font-display text-sm font-bold text-emerald-700 tabular-nums">0{index + 1}</span>
+              <span aria-hidden="true" className="font-display text-sm font-medium text-emerald-700 tabular-nums">0{index + 1}</span>
               <div>
-                <p className="text-[15px] font-semibold">{heading}</p>
+                <p className="text-[15px] font-medium">{heading}</p>
                 <p className="mt-1 text-sm leading-relaxed text-gray-600">{body}</p>
               </div>
             </li>
@@ -161,8 +161,8 @@ function RoleChoice({ value, onChange, disabled }) {
             <label
               key={choice.role}
               className={cn(
-                'relative cursor-pointer rounded-xl border px-3.5 py-3 transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-emerald-600',
-                selected ? 'border-emerald-600 bg-emerald-50/60' : 'border-gray-200 hover:border-gray-300'
+                'relative cursor-pointer rounded-2xl border px-4 py-3.5 transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-emerald-600',
+                selected ? 'border-emerald-600 bg-emerald-50/60' : 'border-gray-200 bg-white hover:border-gray-300'
               )}
             >
               <input
@@ -173,7 +173,7 @@ function RoleChoice({ value, onChange, disabled }) {
                 onChange={() => onChange(choice.role)}
                 className="sr-only"
               />
-              <span className={cn('block text-sm font-semibold', selected ? 'text-emerald-900' : 'text-gray-900')}>{choice.label}</span>
+              <span className={cn('block text-sm font-medium', selected ? 'text-emerald-900' : 'text-gray-900')}>{choice.label}</span>
               <span className="mt-0.5 block text-[13px] leading-snug text-gray-600">{choice.hint}</span>
             </label>
           );

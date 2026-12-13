@@ -11,6 +11,24 @@ from jobboard.providers.base import FetchJson, Provider, listing_list, salary_ra
 
 _PAGE_SIZE = 20
 _PAGES_PER_REFRESH = 3
+_LOCATIONS_SHOWN = 3
+# A list this long is effectively "anywhere"; naming three of them would mislead.
+_WORLDWIDE_AT = 25
+
+
+def restriction_summary(countries: list[str]) -> str:
+    """A short location line from Himalayas' country restrictions.
+
+    Listings can name dozens of countries, which made the location field a
+    paragraph. Up to three are shown, then "+N more"; a very long list (or
+    none) reads as "Worldwide".
+    """
+    countries = [name for name in dict.fromkeys(" ".join(c.split()) for c in countries) if name]
+    if not countries or len(countries) >= _WORLDWIDE_AT:
+        return "Worldwide"
+    shown = ", ".join(countries[:_LOCATIONS_SHOWN])
+    hidden = len(countries) - _LOCATIONS_SHOWN
+    return f"{shown} +{hidden} more" if hidden > 0 else shown
 
 
 class Himalayas(Provider):
@@ -48,7 +66,7 @@ class Himalayas(Provider):
             url=item.get("applicationLink") or item.get("guid"),
             published_at=item.get("pubDate"),
             description_html=item.get("description") or item.get("excerpt"),
-            location=", ".join(countries) or "Worldwide",
+            location=restriction_summary(countries),
             company_logo=item.get("companyLogo"),
             employment=item.get("employmentType"),
             # Categories are slugs such as "Product-Launch-Manager".

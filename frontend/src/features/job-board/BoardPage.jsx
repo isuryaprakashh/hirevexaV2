@@ -9,15 +9,17 @@ import { Button } from '@/components/ui/button';
 import { Input, Select } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { FadeIn, SectionLabel } from '@/components/shared/PageHeader';
+import { Pagination } from '@/components/shared/Pagination';
+import { SaveJobButton } from '@/components/shared/SavedJobs';
 import { EmptyState, ErrorState } from '@/components/shared/states';
 
 const PER_PAGE = 10;
-const titleLink = 'font-display text-base font-bold tracking-tight text-gray-900 outline-none after:absolute after:inset-0 hover:text-emerald-700 focus-visible:after:rounded-lg focus-visible:after:outline-2 focus-visible:after:outline-emerald-600';
+const titleLink = 'font-display text-base font-medium tracking-[-0.015em] text-gray-900 outline-none after:absolute after:inset-0 hover:text-emerald-700 focus-visible:after:rounded-2xl focus-visible:after:outline-2 focus-visible:after:outline-offset-[-2px] focus-visible:after:outline-emerald-600';
 const sourceLink = 'relative z-10 rounded font-medium text-gray-700 underline underline-offset-2 outline-none hover:text-emerald-700 focus-visible:outline-2 focus-visible:outline-emerald-600';
 
 function RowsSkeleton({ rows, label }) {
   return (
-    <div role="status" aria-label={label} className="divide-y divide-gray-200 border-y border-gray-200">
+    <div role="status" aria-label={label} className="divide-y divide-gray-200/70 rounded-2xl border border-gray-200/70 bg-white px-4 sm:px-5">
       {Array.from({ length: rows }, (_, index) => (
         <div key={index} className="space-y-2.5 py-5">
           <Skeleton className="h-5 w-64 max-w-full" />
@@ -37,21 +39,27 @@ function HirevexaJobs({ query }) {
   if (loading) return <RowsSkeleton rows={2} label="Loading Hirevexa jobs" />;
   if (error) return <ErrorState title="These jobs could not be loaded" error={error} onRetry={reload} />;
   if (!data.jobs.length) {
-    return <p className="border-y border-gray-200 py-6 text-sm text-gray-600">{query ? 'No Hirevexa jobs match your search.' : 'No jobs are open on Hirevexa right now.'}</p>;
+    return <p className="rounded-2xl border border-gray-200/70 bg-white px-5 py-6 text-sm text-gray-600">{query ? 'No Hirevexa jobs match your search.' : 'No jobs are open on Hirevexa right now.'}</p>;
   }
   return (
     <FadeIn>
-      <ul className="divide-y divide-gray-200 border-y border-gray-200">
+      <ul className="divide-y divide-gray-200/70 rounded-2xl border border-gray-200/70 bg-white">
         {data.jobs.map((job) => (
-          <li key={job.slug} className="relative py-5 hover:bg-gray-50/70 sm:px-3">
+          <li key={job.slug} className="relative px-4 py-5 transition-colors first:rounded-t-2xl last:rounded-b-2xl hover:bg-gray-50/70 sm:px-5">
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0">
                 <Link to={paths.publicJob(job.slug)} className={titleLink}>{job.title}</Link>
                 <p className="mt-1 text-sm text-gray-600">{[job.company, job.location, job.employment_type].filter(Boolean).join(' · ')}</p>
               </div>
-              <span className="shrink-0 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium whitespace-nowrap text-emerald-800">Apply here</span>
+              <div className="flex shrink-0 items-center gap-3">
+                <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium whitespace-nowrap text-emerald-800">Apply here</span>
+                <SaveJobButton
+                  job={{ kind: 'hirevexa', ref: job.slug, title: job.title, company: job.company, location: job.location }}
+                  className="relative z-10"
+                />
+              </div>
             </div>
-            <p className="mt-2 line-clamp-2 max-w-3xl text-sm leading-relaxed text-gray-500">{job.excerpt}</p>
+            <p className="mt-2 line-clamp-2 max-w-3xl text-sm leading-relaxed text-gray-600">{job.excerpt}</p>
           </li>
         ))}
       </ul>
@@ -63,18 +71,26 @@ function LiveJobRow({ job }) {
   const paths = usePaths();
   const meta = [job.company, job.location || (job.remote ? 'Remote' : ''), job.employment_type, job.salary].filter(Boolean);
   return (
-    <li className="relative py-5 hover:bg-gray-50/70 sm:px-3">
-      <Link to={paths.liveJob(job.id)} className={titleLink}>{job.title}</Link>
-      <p className="mt-1 text-sm text-gray-600">{meta.join(' · ')}</p>
+    <li className="relative px-4 py-5 transition-colors first:rounded-t-2xl last:rounded-b-2xl hover:bg-gray-50/70 sm:px-5">
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          <Link to={paths.liveJob(job.id)} className={titleLink}>{job.title}</Link>
+          <p className="mt-1 text-sm text-gray-600">{meta.join(' · ')}</p>
+        </div>
+        <SaveJobButton
+          job={{ kind: 'live', ref: job.id, title: job.title, company: job.company, location: job.location, url: job.url }}
+          className="relative z-10 shrink-0"
+        />
+      </div>
       {job.tags?.length > 0 && (
         <ul aria-label="Tags" className="mt-2.5 flex flex-wrap gap-1.5">
           {job.remote && <li className="rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-700">Remote</li>}
           {job.tags.slice(0, 5).map((tag) => (
-            <li key={tag} className="rounded-full border border-gray-200 px-2.5 py-0.5 text-xs text-gray-600">{tag}</li>
+            <li key={tag} className="rounded-full border border-gray-200 bg-white px-2.5 py-0.5 text-xs font-medium text-gray-600">{tag}</li>
           ))}
         </ul>
       )}
-      <p className="mt-3 text-[13px] text-gray-500">
+      <p className="mt-3 text-[13px] text-gray-600">
         via <a href={job.source.url} target="_blank" rel="noopener noreferrer" className={sourceLink}>{job.source.name}</a>
         <span> · {timeAgo(job.published_at)}</span>
       </p>
@@ -90,29 +106,22 @@ function LiveJobs({ params, onPage }) {
   if (loading) return <RowsSkeleton rows={5} label="Loading live listings" />;
   if (error) return <ErrorState title="Live listings could not be loaded" error={error} onRetry={reload} />;
 
-  const pages = Math.max(1, Math.ceil(data.total / data.per_page));
   const down = data.sources.filter((source) => !source.ok);
   return (
     <FadeIn>
-      <p className="mb-3 text-[13px] text-gray-500" aria-live="polite">
+      <p className="mb-3 text-[13px] text-gray-600" aria-live="polite">
         {data.total} listing{data.total === 1 ? '' : 's'}
         {data.updated_at && ` · refreshed ${timeAgo(data.updated_at)}`}
         {down.length > 0 && ` · ${down.map((source) => source.name).join(', ')} unavailable right now`}
       </p>
       {data.jobs.length ? (
-        <ul className="divide-y divide-gray-200 border-y border-gray-200">
+        <ul className="divide-y divide-gray-200/70 rounded-2xl border border-gray-200/70 bg-white">
           {data.jobs.map((job) => <LiveJobRow key={job.id} job={job} />)}
         </ul>
       ) : (
         <EmptyState title="No listings match these filters" body="Try a broader search, or clear the location and source." />
       )}
-      {pages > 1 && (
-        <nav aria-label="Pagination" className="mt-6 flex items-center justify-between gap-4">
-          <Button variant="outline" disabled={data.page <= 1} onClick={() => onPage(data.page - 1)}>Previous</Button>
-          <p className="text-sm text-gray-600 tabular-nums">Page {data.page} of {pages}</p>
-          <Button variant="outline" disabled={data.page >= pages} onClick={() => onPage(data.page + 1)}>Next</Button>
-        </nav>
-      )}
+      <Pagination page={data.page} total={data.total} perPage={data.per_page} onPage={onPage} />
     </FadeIn>
   );
 }
@@ -151,8 +160,8 @@ export function BoardPage() {
   return (
     <>
       <FadeIn>
-        <h1 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">Find your next role</h1>
-        <p className="mt-2 max-w-2xl text-[15px] text-gray-600">
+        <h1 className="font-display text-4xl font-light tracking-[-0.04em] sm:text-5xl sm:leading-[1.05]">Find your next <em className="accent-serif text-emerald-700">role</em></h1>
+        <p className="mt-3 max-w-2xl text-[17px] font-light leading-relaxed text-gray-600">
           Jobs posted on Hirevexa, plus live listings from open job boards. Check how your resume fits any of them before you apply.
         </p>
 

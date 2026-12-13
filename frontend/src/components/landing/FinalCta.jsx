@@ -19,8 +19,8 @@ export default function FinalCta() {
                     aria-hidden="true"
                 />
                 <div className="relative">
-                    <h2 id="cta-title" className="mx-auto max-w-2xl font-display text-3xl font-extrabold tracking-tight sm:text-5xl">
-                        Post your first job today
+                    <h2 id="cta-title" className="mx-auto max-w-2xl font-display font-light tracking-[-0.045em] text-[2rem] leading-[1.08] sm:text-5xl">
+                        Post your first job <em className="accent-serif">today</em>
                     </h2>
                     <p className="mx-auto mt-4 max-w-xl text-lg leading-relaxed text-emerald-50">
                         Or open the live demo first and explore it with sample candidates.

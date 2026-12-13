@@ -26,18 +26,18 @@ function Results({ query, onPick, pickingId }) {
   if (!data.jobs.length) return <p className="py-8 text-center text-sm text-gray-600">No postings match that search.</p>;
 
   return (
-    <ul className="divide-y divide-gray-200 border-y border-gray-200">
+    <ul className="divide-y divide-gray-200/70 border-y border-gray-200/70">
       {data.jobs.map((job) => (
         <li key={job.id}>
           <button
             type="button"
             disabled={Boolean(pickingId)}
             onClick={() => onPick(job)}
-            className="flex w-full items-center justify-between gap-3 px-1 py-3 text-left outline-none hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-emerald-600 disabled:opacity-60"
+            className="flex w-full items-center justify-between gap-3 rounded-xl px-2 py-3 text-left outline-none hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-emerald-600 disabled:opacity-60"
           >
             <span className="min-w-0">
               <span className="block truncate text-sm font-medium text-gray-900">{job.title}</span>
-              <span className="block truncate text-[13px] text-gray-500">
+              <span className="block truncate text-[13px] text-gray-600">
                 {[job.company, job.location, `via ${job.source.name}`].filter(Boolean).join(' · ')}
               </span>
             </span>

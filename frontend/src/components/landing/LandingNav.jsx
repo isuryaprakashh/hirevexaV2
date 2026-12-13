@@ -41,11 +41,11 @@ export default function LandingNav() {
 
     return (
         <header className="fixed inset-x-0 top-4 z-50 px-4">
-            <div className="mx-auto max-w-5xl rounded-2xl border border-gray-200 bg-white/85 shadow-[0_8px_30px_-16px_rgba(0,0,0,0.18)] backdrop-blur-xl">
+            <div className="mx-auto max-w-5xl rounded-full border border-gray-200/70 bg-white/80 shadow-[0_8px_30px_-16px_rgba(0,0,0,0.18)] backdrop-blur-xl">
                 <div className="flex h-14 items-center justify-between pl-4 pr-2.5">
                     <Link to="/" className="flex items-center gap-2 rounded-lg" aria-label="Hirevexa home">
                         <img src={HirevexaLogo} alt="" className="h-7 w-7 object-contain" />
-                        <span className="font-display text-lg font-extrabold tracking-tight">Hirevexa</span>
+                        <span className="font-display text-lg font-medium tracking-[-0.03em]">Hirevexa</span>
                     </Link>
 
                     <nav className="hidden items-center gap-0.5 lg:flex" aria-label="Sections">
@@ -57,6 +57,7 @@ export default function LandingNav() {
                     </nav>
 
                     <div className="hidden items-center gap-0.5 lg:flex">
+                        <Link to="/readme" className={quietLink}>Docs</Link>
                         <Link to="/demo" className={quietLink}>Live demo</Link>
                         <Link to="/login" className={quietLink}>Sign in</Link>
                         <Link
@@ -99,6 +100,7 @@ export default function LandingNav() {
                                 ))}
                                 <div className="my-2 h-px bg-gray-200" aria-hidden="true" />
                                 <Link to="/jobs" onClick={closeMenu} className={menuLink}>Browse jobs</Link>
+                                <Link to="/readme" onClick={closeMenu} className={menuLink}>Docs</Link>
                                 <Link to="/demo" onClick={closeMenu} className={menuLink}>Live demo</Link>
                                 <Link to="/login" onClick={closeMenu} className={menuLink}>Sign in</Link>
                                 <Link

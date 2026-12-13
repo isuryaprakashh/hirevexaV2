@@ -26,6 +26,8 @@ FetchJson = Callable[[str, dict[str, object] | None], object]
 
 _URL_RE = re.compile(r"^https?://[^\s<>\"']+$", re.IGNORECASE)
 _SAFE_ID_RE = re.compile(r"^[A-Za-z0-9._~-]{1,80}$")
+# Five or more digits: an entity number, not part of a brand like "84 Lumber".
+_REGISTRATION_NUMBER_RE = re.compile(r"^\d{5,}\s+(?=\S)")
 _MAX_TAGS = 10
 _MAX_TAG_CHARS = 40
 _MAX_LINE_CHARS = 200
@@ -67,6 +69,19 @@ def required_line(value: object) -> str:
 def http_url(value: object) -> str | None:
     """``value`` if it is an http(s) URL, else ``None`` (no javascript: links)."""
     return value.strip() if isinstance(value, str) and _URL_RE.match(value.strip()) else None
+
+
+def company_name(value: object) -> str:
+    """The employer's name without a leading registration number.
+
+    Some feeds prefix the legal entity's number ("2005105032 Thermo Fisher
+    Scientific Pte. Ltd."). Only a long, purely numeric first token is
+    dropped, so real names that start with a number ("1800 Contacts",
+    "84 Lumber") are kept.
+    """
+    name = required_line(value)
+    stripped = _REGISTRATION_NUMBER_RE.sub("", name, count=1)
+    return stripped or name
 
 
 def required_url(value: object) -> str:
@@ -202,7 +217,7 @@ class Provider(ABC):
             id=self.job_id(provider_id),
             source=self.source,
             title=required_line(title),
-            company=required_line(company),
+            company=company_name(company),
             url=required_url(url),
             published_at=utc_datetime(published_at),
             description=description,

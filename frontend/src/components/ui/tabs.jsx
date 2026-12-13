@@ -22,7 +22,7 @@ function TabsTrigger({ className, ...props }) {
   return (
     <TabsPrimitive.Trigger
       className={cn(
-        "shrink-0 border-b-2 border-transparent pt-1 pb-3 text-sm font-medium whitespace-nowrap text-gray-500 outline-none transition-colors hover:text-gray-900 focus-visible:text-gray-900 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-emerald-600 data-[state=active]:border-emerald-600 data-[state=active]:text-gray-900",
+        "shrink-0 border-b-2 border-transparent pt-1 pb-3 text-sm font-medium whitespace-nowrap text-gray-600 outline-none transition-colors hover:text-gray-900 focus-visible:text-gray-900 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-emerald-600 data-[state=active]:border-emerald-600 data-[state=active]:text-gray-900",
         className
       )}
       {...props}

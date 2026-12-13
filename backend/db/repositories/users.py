@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
+from datetime import datetime
 from typing import Any
 
 from pymongo import ReturnDocument
@@ -11,7 +12,7 @@ from pymongo.errors import DuplicateKeyError
 from db.client import get_db
 from db.documents import Record, new_id, utcnow
 from db.indexes import USERS
-from db.repositories._common import DuplicateError, contains, record, records
+from db.repositories._common import DuplicateError, contains, per_day, record, records
 
 # A saved resume's text can be 100 KB; it is loaded only when it is needed.
 _WITHOUT_RESUME_TEXT = {"resume.text": 0}
@@ -97,3 +98,8 @@ def search(q: str, role: str | None, *, skip: int, limit: int) -> tuple[list[Rec
 
 def count(role: str | None = None) -> int:
     return _users().count_documents({"role": role} if role else {})
+
+
+def daily_signups(since: datetime, roles: Iterable[str]) -> dict[tuple[str, str], int]:
+    """``{("YYYY-MM-DD", role): accounts created}`` for the given roles since ``since``."""
+    return per_day(_users(), since, {"role": {"$in": list(roles)}}, group_field="role")

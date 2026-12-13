@@ -6,7 +6,7 @@ import { Input, Select, Textarea } from '@/components/ui/input';
 import { Field } from '@/components/ui/field';
 import { blankQuestion, EMPLOYMENT_TYPES } from './validation';
 
-const iconButton = 'flex size-9 shrink-0 items-center justify-center rounded-lg text-gray-500 outline-none hover:bg-gray-100 hover:text-gray-900 focus-visible:outline-2 focus-visible:outline-emerald-600';
+const iconButton = 'flex size-9 shrink-0 items-center justify-center rounded-full text-gray-600 outline-none hover:bg-gray-100 hover:text-gray-900 focus-visible:outline-2 focus-visible:outline-emerald-600';
 const textButton = 'rounded px-1 text-[13px] font-medium text-gray-600 outline-none hover:text-gray-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 disabled:text-gray-300';
 
 /** Title, location, type and description. `errors` is keyed by field name. */
@@ -82,7 +82,7 @@ function OptionsEditor({ question, number, onChange }) {
   return (
     <fieldset>
       <legend className="text-sm font-medium text-gray-900">
-        Options <span className="font-normal text-gray-500">Select the correct one</span>
+        Options <span className="font-normal text-gray-600">Select the correct one</span>
       </legend>
       <ul className="mt-2 space-y-2">
         {question.options.map((option, index) => (
@@ -127,9 +127,9 @@ function QuestionEditor({ question, number, total, onChange, onMove, onRemove })
   return (
     <li className="py-6 first:pt-0">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h4 className="text-sm font-semibold text-gray-900">
+        <h4 className="text-sm font-medium text-gray-900">
           Question {number}
-          <span className="ml-2 font-normal text-gray-500">{question.type === 'mcq' ? 'Multiple choice' : 'Written answer'}</span>
+          <span className="ml-2 font-normal text-gray-600">{question.type === 'mcq' ? 'Multiple choice' : 'Written answer'}</span>
         </h4>
         <div className="flex items-center gap-3">
           <button type="button" className={textButton} disabled={number === 1} onClick={() => onMove(-1)} aria-label={`Move question ${number} up`}>Move up</button>
@@ -204,12 +204,12 @@ export function AssessmentEditor({ value, onChange, interviewCount, onInterviewC
         </Field>
       </div>
 
-      <p className="mt-6 border-b border-gray-200 pb-3 text-sm text-gray-600">
+      <p className="mt-6 border-b border-gray-200/70 pb-3 text-sm text-gray-600">
         {questions.length
           ? `${questions.length} question${questions.length === 1 ? '' : 's'}, ${totalPoints} points in total`
           : 'No questions: candidates go straight from applying to the interview.'}
       </p>
-      <ol className="divide-y divide-gray-200 pt-6">
+      <ol className="divide-y divide-gray-200/70 pt-6">
         {questions.map((question, index) => (
           <QuestionEditor
             key={question.id}
@@ -222,7 +222,7 @@ export function AssessmentEditor({ value, onChange, interviewCount, onInterviewC
           />
         ))}
       </ol>
-      <div className="flex flex-wrap gap-2 border-t border-gray-200 pt-5">
+      <div className="flex flex-wrap gap-2 border-t border-gray-200/70 pt-5">
         <Button variant="outline" size="sm" onClick={() => setQuestions([...questions, blankQuestion('mcq')])}>
           Add multiple choice
         </Button>

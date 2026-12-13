@@ -17,12 +17,12 @@ function BentoCard({ className, title, body, children, dark = false }) {
         <Reveal
             as="article"
             className={cn(
-                'flex flex-col overflow-hidden rounded-3xl border p-6 sm:p-7',
-                dark ? 'border-emerald-900 bg-emerald-950 text-white' : 'border-gray-200 bg-white',
+                'flex flex-col overflow-hidden rounded-[1.75rem] border p-6 sm:p-8',
+                dark ? 'border-emerald-900 bg-emerald-950 text-white' : 'border-gray-200/70 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03),0_12px_32px_-20px_rgba(0,0,0,0.12)]',
                 className
             )}
         >
-            <h3 className={cn('font-display text-xl font-bold tracking-tight', dark ? 'text-white' : 'text-gray-900')}>{title}</h3>
+            <h3 className={cn('font-display text-xl font-normal tracking-[-0.025em]', dark ? 'text-white' : 'text-gray-900')}>{title}</h3>
             <p className={cn('mt-2 max-w-md text-[15px] leading-relaxed', dark ? 'text-emerald-100/80' : 'text-gray-600')}>{body}</p>
             <div className="mt-6 flex flex-1 flex-col justify-end">{children}</div>
         </Reveal>

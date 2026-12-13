@@ -40,7 +40,7 @@ export default function Statement() {
         <section className="px-6 py-24 sm:py-36" aria-label="Why Hirevexa">
             <p
                 ref={paragraphRef}
-                className="mx-auto max-w-4xl font-display text-[1.75rem] font-bold leading-[1.3] tracking-tight text-gray-900 sm:text-4xl sm:leading-[1.28] lg:text-[2.75rem]"
+                className="mx-auto max-w-4xl font-display text-[1.75rem] font-light leading-[1.3] tracking-[-0.035em] text-gray-900 sm:text-4xl sm:leading-[1.28] lg:text-[2.75rem]"
             >
                 {WORDS.map(({ word, accent }, index) => (
                     <span key={`${word}-${index}`}>

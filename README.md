@@ -38,8 +38,8 @@ Full documentation is also available inside the app at `/readme`.
 | Role | Who | What they can do |
 | --- | --- | --- |
 | Recruiter | HR or a hiring manager | Post and edit jobs, share links, run the pipeline, read scorecards, ask questions about a resume |
-| Candidate | Job seeker | Browse and save jobs, keep a saved resume with a quality score, check fit, track applications. An account is optional; applying never requires one |
-| Admin | Platform owner | See users, jobs and live-feed health, disable users, take down postings. Admins cannot read resumes, answers or scorecards |
+| Candidate | Job seeker | Browse and save jobs, keep a saved resume with a quality score, check fit, apply with the saved resume, track applications. An account is optional; applying never requires one. Only applications made while signed in appear in the account: earlier ones are not matched by email, because addresses are not verified |
+| Admin | Platform owner | 30-day charts (sign-ups, applications, jobs posted, applications by stage), live-feed and AI health, disable users, take down postings. Admins cannot read resumes, answers or scorecards |
 
 An admin account is created on startup from `ADMIN_EMAIL` and `ADMIN_PASSWORD`, or with `python -m scripts.create_admin`.
 
@@ -57,7 +57,19 @@ Overall = resume 40 %, assessment 30 %, interview 30 %, using only the parts tha
 
 Candidates never see scores, ratings, feedback or recruiter notes.
 
-**Resume quality** is a separate, job-independent score for candidates. It is rule-based, so it works without any model: contact details, structure, measurable results, action verbs, length, skills and clarity, each with a weight, plus specific suggestions that quote the lines to improve.
+**Resume quality** is a separate, job-independent score for candidates, shown at `/me/resume` and free at `/resume-score`. It is rule-based, so it works without any model:
+
+| Check | Weight | What it looks at |
+| --- | --- | --- |
+| Contact details | 10 | Email, phone and a LinkedIn, GitHub or portfolio link |
+| Structure | 15 | Summary, experience (or projects), education and skills sections |
+| Measurable results | 25 | Share of bullets with a number that is not a year |
+| Action verbs | 15 | Share of bullets that open with a strong verb; weak openers are flagged |
+| Length | 10 | 300 to 900 words scores fully |
+| Skills | 15 | Recognised skills from the taxonomy |
+| Clarity | 10 | Overlong bullets, first-person phrasing and buzzwords |
+
+Grades: Needs work (under 50), Fair (under 70), Good (under 85), Strong. Up to six suggestions are listed, most valuable first, each quoting the resume lines to improve. Recruiters never see this score.
 
 ## How the AI works
 
@@ -71,11 +83,12 @@ A plain-language walkthrough is in [backend/rag/README.md](backend/rag/README.md
 
 | Layer | Technology |
 | --- | --- |
-| Frontend | React 18, Vite, Tailwind CSS v4, shadcn/ui (Radix), React Router v7, Framer Motion, Lucide, Sonner |
+| Frontend | React 18, Vite, Tailwind CSS v4, shadcn/ui (Radix), React Router v7, Framer Motion, Lucide, Sonner, Recharts (admin charts adapted from EvilCharts, MIT) |
+| Design | Geist and Instrument Serif, warm off-white surfaces, emerald accent, light theme only |
 | Backend | Python, Flask, Gunicorn, pypdf, python-docx, NumPy |
 | Data | MongoDB (Atlas or self-hosted) through pymongo |
 | AI | Ollama (`llama3.2`, `nomic-embed-text`), optional Gemini via `google-genai` |
-| Tests | pytest on the backend |
+| Tests | pytest on the backend (mongomock by default, or a real MongoDB through `TEST_MONGODB_URI`) |
 | Deploy | Docker Compose: nginx, backend, Ollama |
 
 ## Project structure
@@ -139,7 +152,7 @@ python app.py
 
 It listens on `http://127.0.0.1:5001`. Check `http://127.0.0.1:5001/api/health`. To fill the database with sample data, run `python -m scripts.seed`; it prints the demo login.
 
-Run the tests (no database or model needed):
+Run the tests (no database or model needed; they use an in-memory MongoDB stand-in):
 
 ```powershell
 pip install -r requirements-dev.txt
@@ -196,7 +209,7 @@ The app is at `http://localhost:8080` and the demo at `http://localhost:8080/dem
 
 ## Demo mode
 
-Everything under `/demo` runs on a mock API in the browser: three jobs, twelve candidates across all stages, twenty fictional live listings, and a rule-based simulated AI. A banner makes this explicit and offers Reset. Open a candidate link such as `/demo/apply/c_demo_priya` in a second tab to see the recruiter view update. The demo has a Recruiter, Candidate and Admin switcher. Demo state lives in `localStorage` under its own keys.
+Everything under `/demo` runs on a mock API in the browser: sample jobs and candidates across all stages, a demo candidate account and admin data with 30 days of history, fictional live listings, and a rule-based simulated AI. A banner makes this explicit and offers Reset. Open a candidate link such as `/demo/apply/c_demo_priya` in a second tab to see the recruiter view update. The demo has a Recruiter, Candidate and Admin switcher. Demo state lives in `localStorage` under its own keys.
 
 ## API
 
@@ -225,6 +238,7 @@ All routes are JSON under `/api`. Errors are always `{"error": {"code", "message
 - The backend runs as a single process: the background analysis pool, rate-limit counters, job feed cache and RAG caches live in memory. Scaling out needs a shared cache and queue first.
 - Calibration constants for resume matching (similarity floor and ceiling) are heuristics and should be tuned against resumes you have judged by hand.
 - Gemini and Ollama output quality, SMTP delivery and the Docker images have not been verified end to end in this repository's test suite.
+- There is no email verification yet, so earlier applications are not attached to a new account by email. Verification is needed before that can be turned on.
 - There is no license file yet.
 
 ## Roadmap

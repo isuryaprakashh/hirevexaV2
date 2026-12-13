@@ -22,5 +22,4 @@ Dockerfile
 .gitignore
 uploads/
 logs/
-instance/
 *.log

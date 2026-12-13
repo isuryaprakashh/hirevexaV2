@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { FadeIn } from '@/components/shared/PageHeader';
 import { PlainText } from '@/components/shared/RichText';
+import { SaveJobButton } from '@/components/shared/SavedJobs';
 import { ErrorState } from '@/components/shared/states';
 import { publicLink } from '@/features/candidate-journey/PublicLayout';
 import { FitCheckDialog } from './FitCheck';
@@ -58,9 +59,9 @@ export function LiveJobPage() {
   return (
     <FadeIn className="max-w-3xl">
       {back}
-      <h1 className="mt-5 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">{job.title}</h1>
+      <h1 className="mt-5 font-display text-4xl font-light tracking-[-0.04em] sm:text-5xl sm:leading-[1.05]">{job.title}</h1>
       <p className="mt-2 text-[15px] text-gray-600">{[job.company, ...meta].filter(Boolean).join(' · ')}</p>
-      <p className="mt-2 text-sm text-gray-500">
+      <p className="mt-2 text-sm text-gray-600">
         Listed on <a href={job.source.url} target="_blank" rel="noopener noreferrer" className={publicLink}>{job.source.name}</a>
         {job.published_at && ` · published ${formatDate(job.published_at)}`}
       </p>
@@ -72,15 +73,19 @@ export function LiveJobPage() {
           </a>
         </Button>
         <Button size="lg" variant="outline" onClick={() => setFitOpen(true)}>Check my fit</Button>
+        <SaveJobButton
+          size="lg"
+          job={{ kind: 'live', ref: job.id, title: job.title, company: job.company, location: job.location, url: job.url }}
+        />
       </div>
-      <p className="mt-3 text-[13px] text-gray-500">Applications for this role are handled by the original posting, not by Hirevexa.</p>
+      <p className="mt-3 text-[13px] text-gray-600">Applications for this role are handled by the original posting, not by Hirevexa.</p>
 
       {job.tags?.length > 0 && (
         <ul aria-label="Tags" className="mt-8 flex flex-wrap gap-1.5">
-          {job.tags.map((tag) => <li key={tag} className="rounded-full border border-gray-200 px-2.5 py-1 text-[13px] text-gray-600">{tag}</li>)}
+          {job.tags.map((tag) => <li key={tag} className="rounded-full border border-gray-200 bg-white px-2.5 py-1 text-[13px] font-medium text-gray-600">{tag}</li>)}
         </ul>
       )}
-      <PlainText text={job.description || job.excerpt} className="mt-8 border-t border-gray-200 pt-8" />
+      <PlainText text={job.description || job.excerpt} className="mt-8 border-t border-gray-200/70 pt-8" />
 
       <FitCheckDialog open={fitOpen} onOpenChange={setFitOpen} target={{ live_job_id: job.id }} jobTitle={job.title} />
     </FadeIn>

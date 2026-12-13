@@ -24,7 +24,7 @@ function Column({ eyebrow, title, items, children }) {
     return (
         <Reveal className="py-12 lg:px-12 lg:py-14 lg:first:pl-0 lg:last:pr-0">
             <p className="text-sm font-semibold uppercase tracking-[0.14em] text-emerald-700">{eyebrow}</p>
-            <h3 className="mt-3 font-display text-2xl font-extrabold tracking-tight text-gray-900 sm:text-3xl">{title}</h3>
+            <h3 className="mt-3 font-display text-2xl font-light tracking-[-0.035em] text-gray-900 sm:text-3xl">{title}</h3>
             <dl className="mt-8 divide-y divide-gray-200 border-y border-gray-200">
                 {items.map(([term, detail]) => (
                     <div key={term} className="grid gap-x-6 gap-y-1 py-4 sm:grid-cols-[11rem_1fr]">
@@ -44,7 +44,7 @@ export default function Audiences() {
             <div className="mx-auto max-w-6xl">
                 <SectionHeading
                     eyebrow="Who it is for"
-                    title={<span id="audiences-title">Two sides of the same link</span>}
+                    title={<span id="audiences-title">Two <em className="accent-serif text-emerald-700">sides</em> of the same link</span>}
                     body="Hirevexa is built for the people hiring and the people applying."
                 />
 
@@ -55,6 +55,7 @@ export default function Audiences() {
                     </Column>
                     <Column eyebrow="For candidates" title="Find a role and know where you stand" items={CANDIDATES}>
                         <SecondaryLink to="/jobs">Browse jobs</SecondaryLink>
+                        <ArrowLink to="/resume-score">Score my resume</ArrowLink>
                     </Column>
                 </div>
             </div>

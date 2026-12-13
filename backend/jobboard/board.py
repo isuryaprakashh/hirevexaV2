@@ -51,6 +51,11 @@ def _matches(job: LiveJob, terms: list[str], location: str, remote_only: bool, s
     return True
 
 
+def _last_update(snapshots: list[FeedSnapshot]) -> str | None:
+    updated = [snapshot.updated_at for snapshot in snapshots if snapshot.updated_at]
+    return max(updated).strftime("%Y-%m-%dT%H:%M:%SZ") if updated else None
+
+
 class LiveJobBoard:
     def __init__(self, cache: FeedCache):
         self._cache = cache
@@ -87,7 +92,6 @@ class LiveJobBoard:
             if _matches(job, terms, location.strip().lower(), remote_only, wanted)
         ]
         start = (page - 1) * per_page
-        updated = [snapshot.updated_at for snapshot in snapshots if snapshot.updated_at]
         return {
             "jobs": [job.to_dict() for job in matching[start:start + per_page]],
             "total": len(matching),
@@ -96,7 +100,31 @@ class LiveJobBoard:
             "sources": [
                 {**snapshot.provider.source.to_dict(), "ok": snapshot.ok} for snapshot in snapshots
             ],
-            "updated_at": max(updated).strftime("%Y-%m-%dT%H:%M:%SZ") if updated else None,
+            "updated_at": _last_update(snapshots),
+        }
+
+    def summary(self) -> dict[str, object]:
+        """Listing counts per source for the admin overview.
+
+        Counts are after cross-posting de-duplication, so they add up to
+        ``total``.
+        """
+        jobs, snapshots = self._current()
+        per_source: dict[str, int] = {}
+        for job in jobs:
+            per_source[job.source.id] = per_source.get(job.source.id, 0) + 1
+        return {
+            "total": len(jobs),
+            "updated_at": _last_update(snapshots),
+            "sources": [
+                {
+                    "id": snapshot.provider.id,
+                    "name": snapshot.provider.name,
+                    "ok": snapshot.ok,
+                    "count": per_source.get(snapshot.provider.id, 0),
+                }
+                for snapshot in snapshots
+            ],
         }
 
     def get(self, job_id: str) -> LiveJob | None:

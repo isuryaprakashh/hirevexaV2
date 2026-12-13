@@ -31,6 +31,7 @@ INDEXES: tuple[IndexSpec, ...] = (
     # Emails are stored lower-cased, so uniqueness is case-insensitive.
     IndexSpec(USERS, "users_email_unique", [("email_lower", ASCENDING)], {"unique": True}),
     IndexSpec(USERS, "users_role_created", [("role", ASCENDING), ("created_at", DESCENDING)]),
+    IndexSpec(USERS, "users_created", [("created_at", DESCENDING)]),
     IndexSpec(AUTH_TOKENS, "tokens_hash_unique", [("token_hash", ASCENDING)], {"unique": True}),
     IndexSpec(AUTH_TOKENS, "tokens_user", [("user_id", ASCENDING)]),
     # TTL: MongoDB deletes a session once `expires_at` has passed.
@@ -38,6 +39,8 @@ INDEXES: tuple[IndexSpec, ...] = (
     IndexSpec(JOBS, "jobs_slug_unique", [("slug", ASCENDING)], {"unique": True}),
     IndexSpec(JOBS, "jobs_owner_created", [("user_id", ASCENDING), ("created_at", DESCENDING)]),
     IndexSpec(JOBS, "jobs_status_created", [("status", ASCENDING), ("created_at", DESCENDING)]),
+    # The admin "jobs posted per day" series.
+    IndexSpec(JOBS, "jobs_created", [("created_at", DESCENDING)]),
     IndexSpec(APPLICATIONS, "applications_token_unique", [("token", ASCENDING)], {"unique": True}),
     IndexSpec(APPLICATIONS, "applications_job_stage", [("job_id", ASCENDING), ("stage", ASCENDING)]),
     IndexSpec(APPLICATIONS, "applications_job_created", [("job_id", ASCENDING), ("created_at", DESCENDING)]),
@@ -49,8 +52,8 @@ INDEXES: tuple[IndexSpec, ...] = (
         {"unique": True, "partialFilterExpression": {"email_lower": {"$type": "string"}}},
     ),
     IndexSpec(APPLICATIONS, "applications_candidate", [("candidate_user_id", ASCENDING)]),
-    # Linking by email when a candidate registers or signs in.
-    IndexSpec(APPLICATIONS, "applications_email", [("email", ASCENDING)]),
+    # The admin "applications per day" series and its 7-day count.
+    IndexSpec(APPLICATIONS, "applications_created", [("created_at", DESCENDING)]),
     IndexSpec(APPLICATIONS, "applications_analysis_status", [("analysis_status", ASCENDING)]),
     IndexSpec(
         SAVED_JOBS, "saved_jobs_user_kind_ref_unique",

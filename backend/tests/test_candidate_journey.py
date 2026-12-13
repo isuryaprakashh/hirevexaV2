@@ -3,11 +3,9 @@ import json
 from datetime import timedelta
 
 import pytest
-from sqlalchemy import update
 
 from config import Config
-from db import Application, session_scope
-from db.models import utcnow
+from db.documents import utcnow
 from services.interview_service import interview_service
 from tests.conftest import apply, create_job
 
@@ -169,18 +167,16 @@ def test_submission_validation(client, token):
     assert submit(client, token, [{"question_id": "q1", "response": "2"}]).status_code == 200
 
 
-def test_time_limit_is_enforced_on_the_server(client, auth, job, token):
+def test_time_limit_is_enforced_on_the_server(client, auth, job, token, database):
     client.get(f"/api/public/applications/{token}/assessment")
     limit = timedelta(minutes=20)
-    with session_scope() as session:   # inside the grace period: counts
-        session.execute(update(Application).values(assessment_started_at=utcnow() - limit - timedelta(seconds=30)))
+    stored = database["applications"]
+    # Inside the grace period: counts.
+    stored.update_many({}, {"$set": {"assessment_started_at": utcnow() - limit - timedelta(seconds=30)}})
     other = apply(client, job["slug"], email="late@example.com")
     client.get(f"/api/public/applications/{other}/assessment")
-    with session_scope() as session:   # past the grace period
-        session.execute(
-            update(Application).where(Application.token == other)
-            .values(assessment_started_at=utcnow() - limit - timedelta(seconds=Config.ASSESSMENT_GRACE_SECONDS + 5))
-        )
+    late_start = utcnow() - limit - timedelta(seconds=Config.ASSESSMENT_GRACE_SECONDS + 5)
+    stored.update_one({"token": other}, {"$set": {"assessment_started_at": late_start}})   # past the grace period
     assert submit(client, token).status_code == 200
     late = submit(client, other)
     assert late.status_code == 200 and late.get_json()["steps"]["interview"] == "todo"   # not stranded
@@ -301,7 +297,7 @@ def test_second_answer_is_rejected_while_the_first_is_processing(client, job, to
     assert answer(client, token, "next").status_code == 200          # the lock was released
 
 
-def test_busy_lock_is_released_after_a_crash_and_expires(client, auth, monkeypatch):
+def test_busy_lock_is_released_after_a_crash_and_expires(client, auth, monkeypatch, database):
     token = apply(client, create_job(client, auth, interview={"question_count": 4})["slug"])
     submit(client, token)
     start(client, token)
@@ -316,12 +312,35 @@ def test_busy_lock_is_released_after_a_crash_and_expires(client, auth, monkeypat
         "code": "internal_error", "message": "Internal server error",
     }
     assert answer(client, token).status_code == 200                  # released by the error path
-    with session_scope() as session:                                 # a claim abandoned long ago
-        session.execute(update(Application).values(interview_busy_since=utcnow() - timedelta(hours=1)))
+
+    def claim(moment):
+        database["applications"].update_many({}, {"$set": {"interview_busy_since": moment}})
+
+    claim(utcnow() - timedelta(hours=1))                             # a claim abandoned long ago
     assert answer(client, token).status_code == 200
-    with session_scope() as session:                                 # a claim made just now
-        session.execute(update(Application).values(interview_busy_since=utcnow()))
+    claim(utcnow())                                                  # a claim made just now
     assert answer(client, token).status_code == 409
+
+
+def test_an_answer_whose_lock_was_taken_over_does_not_add_a_second_turn(client, token, monkeypatch, database):
+    """A slow request presumed dead must not double-record its question."""
+    submit(client, token)
+    start(client, token)
+    original = interview_service._evaluate
+
+    def slow_then_overtaken(question, text):
+        # While this answer is "stuck", its lock expires and another answer is recorded.
+        database["applications"].update_many({}, {"$set": {"interview_busy_since": utcnow() - timedelta(hours=1)}})
+        with monkeypatch.context() as inner:
+            inner.setattr(interview_service, "_evaluate", original)
+            assert answer(client, token, "the retry").status_code == 200
+        return original(question, text)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(interview_service, "_evaluate", slow_then_overtaken)
+        assert answer(client, token, "the original").status_code == 200
+    turns = journey(client, token)["interview"]["turns"]
+    assert [turn["answer"] for turn in turns] == ["the retry"]
 
 
 def test_interview_answer_validation_and_recruiter_stage_is_kept(client, auth, job, token):

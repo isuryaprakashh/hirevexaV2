@@ -12,11 +12,15 @@
  * each other.
  */
 import { ApiError } from '../lib/api/errors.js';
-import { DEMO_USER, LIVE_SOURCES } from './seedData.js';
+import { DEMO_ADMIN, DEMO_CANDIDATE, DEMO_USER, LIVE_SOURCES } from './seedData.js';
 import { buildSeedState, buildLiveJobs, startInterview, recordAnswer } from './seed.js';
-import { analyzeResume, askResume, draftJob, gradeAssessment, detectSkills, matchResume } from './ai.js';
+import {
+  analyzeResume, askResume, draftJob, gradeAssessment, detectSkills, matchResume,
+  scoreResumeQuality, savedResumeText, resumeYears,
+} from './ai.js';
+import { getDemoRole } from './role.js';
 
-const STORAGE_KEY = 'hirevexa_demo_state_v2';
+const STORAGE_KEY = 'hirevexa_demo_state_v4';
 const STAGES = ['applied', 'assessed', 'interviewed', 'shortlisted', 'rejected', 'hired'];
 const JOB_STATUSES = ['draft', 'open', 'closed'];
 const RESUME_TYPES = /\.(pdf|docx|txt)$/i;
@@ -37,7 +41,7 @@ export function resetDemo() {
 function loadState() {
   try {
     const stored = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if (stored && Array.isArray(stored.jobs) && Array.isArray(stored.applications)) return stored;
+    if (stored && Array.isArray(stored.jobs) && Array.isArray(stored.applications) && Array.isArray(stored.users)) return stored;
   } catch {
     // Corrupt or missing state falls through to a fresh seed.
   }
@@ -294,20 +298,152 @@ function filterLiveJobs(query) {
 }
 
 // ---------------------------------------------------------------------------
-// Routes: [method, pattern, handler({ state, params, body, form, query, text })]
+// Accounts and roles
+// ---------------------------------------------------------------------------
+
+const ACCOUNTS = { recruiter: DEMO_USER, candidate: DEMO_CANDIDATE, admin: DEMO_ADMIN };
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** The demo account currently signed in, as the API's User. */
+function currentUser(state) {
+  const account = ACCOUNTS[getDemoRole()];
+  const stored = state.users.find((user) => user.id === account.id);
+  const user = { id: account.id, name: account.name, email: account.email, role: account.role, created_at: stored?.created_at ?? nowIso() };
+  if (account.role === 'recruiter') user.company = account.company;
+  if (account.role === 'candidate') user.name = state.candidate.name;
+  return user;
+}
+
+const requireRole = (role) => {
+  if (getDemoRole() !== role) fail(403, 'forbidden', 'This account cannot use this area');
+};
+
+/**
+ * Applications that belong to the demo candidate: only those made while signed in.
+ * Matching by email is deliberately not done (no email verification), as in the backend.
+ */
+const isCandidates = (_state, application) => application.candidate_id === DEMO_CANDIDATE.id;
+
+function toProfile(state) {
+  const { name, email, phone, headline, location, resume } = state.candidate;
+  return {
+    name, email, phone: phone || null, headline: headline || null, location: location || null,
+    resume: resume && {
+      filename: resume.filename,
+      updated_at: resume.updated_at,
+      skills: detectSkills(resume.text),
+      years_experience: resumeYears(resume.text),
+      quality: scoreResumeQuality({ text: resume.text, fileName: resume.filename }),
+    },
+  };
+}
+
+/** MyApplication: the candidate's own view, with no scores, ratings or notes. */
+function toMyApplication(state, application) {
+  const journey = toJourney(state, application);
+  const job = state.jobs.find((item) => item.id === application.job_id);
+  const decided = { shortlisted: 'shortlisted', hired: 'hired', rejected: 'not_selected' }[application.stage];
+  const allDone = Object.values(journey.steps).every((step) => step === 'done' || step === 'skipped');
+  return {
+    token: application.token,
+    job: { title: job.title, company: DEMO_USER.company, slug: job.slug },
+    applied_at: application.created_at,
+    status: decided ?? (allDone ? 'under_review' : 'in_progress'),
+    steps: journey.steps,
+  };
+}
+
+/** The job a fit check compares with: `live_job_id`, `job_slug` or a pasted `description`. */
+function matchTarget(state, get) {
+  let job;
+  if (get('live_job_id')) {
+    job = buildLiveJobs().find((item) => item.id === get('live_job_id'));
+  } else if (get('job_slug')) {
+    job = state.jobs.find((item) => item.slug === get('job_slug') && item.status === 'open');
+  } else if (get('description')) {
+    job = { title: '', description: String(get('description')) };
+  } else {
+    fail(400, 'validation_error', 'Say which job to compare the resume with');
+  }
+  return job || fail(404, 'not_found', 'Job not found');
+}
+
+function paginate(items, query, defaultPerPage = 25) {
+  const page = Math.max(1, Number(query.get('page')) || 1);
+  const perPage = Math.max(1, Math.min(100, Number(query.get('per_page')) || defaultPerPage));
+  return { slice: items.slice((page - 1) * perPage, page * perPage), total: items.length, page, per_page: perPage };
+}
+
+function toAdminUser(state, user) {
+  const applications = user.role === 'candidate' && user.id === DEMO_CANDIDATE.id
+    ? state.applications.filter((application) => isCandidates(state, application)).length
+    : user.role === 'candidate' ? (Number(user.id.replace(/\D/g, '')) % 4) : 0;
+  const jobs = user.id === DEMO_USER.id
+    ? state.jobs.length
+    : state.platformJobs.filter((job) => job.owner_id === user.id).length;
+  const { id, name, email, role, company, created_at, disabled } = user;
+  return { id, name, email, role, ...(company ? { company } : {}), created_at, disabled, jobs_count: jobs, applications_count: applications };
+}
+
+/** Every posting on the platform in the admin's shape: the recruiter's demo jobs and everyone else's. */
+function adminJobs(state) {
+  const owner = (id) => {
+    const user = state.users.find((item) => item.id === id);
+    return { id: user.id, name: user.name, email: user.email };
+  };
+  const own = state.jobs.map((job) => ({
+    id: job.id, slug: job.slug, title: job.title, company: DEMO_USER.company, owner: owner(DEMO_USER.id), status: job.status,
+    applications_count: state.applications.filter((item) => item.job_id === job.id).length, created_at: job.created_at,
+  }));
+  const others = state.platformJobs.map(({ owner_id: ownerId, ...job }) => ({ ...job, owner: owner(ownerId) }));
+  return [...own, ...others].sort((a, b) => b.created_at.localeCompare(a.created_at));
+}
+
+/** AdminSeries: 30 UTC days, oldest first, zero-filled, built from the same records the lists show. */
+function adminSeries(state) {
+  const today = new Date(new Date().toISOString().slice(0, 10)).getTime();
+  const days = Array.from({ length: 30 }, (_, index) => new Date(today - (29 - index) * DAY_MS).toISOString().slice(0, 10));
+  const dayOf = (iso) => iso.slice(0, 10);
+  const countBy = (items, test = () => true) => days.map((date) => items.filter((item) => dayOf(item.created_at) === date && test(item)).length);
+  const recruiters = countBy(state.users, (user) => user.role === 'recruiter');
+  const candidates = countBy(state.users, (user) => user.role === 'candidate');
+  const applications = countBy(state.applications).map((count, index) => count + state.history.applications[index]);
+  const jobsPosted = countBy([...state.jobs, ...state.platformJobs]);
+  const byStage = { ...state.history.stages };
+  state.applications.forEach((application) => { byStage[application.stage] += 1; });
+  return {
+    days: 30,
+    signups: days.map((date, index) => ({ date, recruiters: recruiters[index], candidates: candidates[index] })),
+    applications: days.map((date, index) => ({ date, count: applications[index] })),
+    jobs_posted: days.map((date, index) => ({ date, count: jobsPosted[index] })),
+    applications_by_stage: byStage,
+  };
+}
+
+/** Find a saved resume or upload for the candidate's application. */
+function candidateResume(state, form, text) {
+  const upload = form.get('resume');
+  if (upload && typeof upload !== 'string') return { file: resumeFile(form), text };
+  const saved = state.candidate.resume || fail(400, 'validation_error', 'A resume file is required');
+  return { file: { name: saved.filename }, text: saved.text };
+}
+
+// ---------------------------------------------------------------------------
+// Routes: [method, pattern, handler({ state, params, body, form, query, text, auth })]
 // ---------------------------------------------------------------------------
 
 const routes = [
-  ['POST', /^\/auth\/register$/, ({ body }) => {
+  ['POST', /^\/auth\/register$/, ({ state, body }) => {
     if (!body.name || !body.email) fail(400, 'validation_error', 'Name and email are required');
     if (String(body.password || '').length < 8) fail(400, 'validation_error', 'Password must be at least 8 characters');
-    return { token: 'demo-token', user: DEMO_USER };
+    if (body.role === 'admin') fail(400, 'validation_error', 'Admin accounts cannot be registered');
+    return { token: 'demo-token', user: currentUser(state) };
   }],
-  ['POST', /^\/auth\/login$/, ({ body }) => {
+  ['POST', /^\/auth\/login$/, ({ state, body }) => {
     if (!body.email || !body.password) fail(400, 'validation_error', 'Email and password are required');
-    return { token: 'demo-token', user: DEMO_USER };
+    return { token: 'demo-token', user: currentUser(state) };
   }],
-  ['GET', /^\/auth\/me$/, () => ({ user: DEMO_USER })],
+  ['GET', /^\/auth\/me$/, ({ state }) => ({ user: currentUser(state) })],
   ['POST', /^\/auth\/logout$/, () => ({ ok: true })],
 
   ['GET', /^\/overview$/, ({ state }) => {
@@ -449,13 +585,17 @@ const routes = [
       },
     };
   }],
-  ['POST', /^\/public\/jobs\/([^/]+)\/apply$/, ({ state, params, form, text }) => {
+  ['POST', /^\/public\/jobs\/([^/]+)\/apply$/, ({ state, params, form, text, auth }) => {
     const job = findOpenJob(state, params[0]);
-    const name = String(form.get('name') || '').trim();
-    const email = String(form.get('email') || '').trim();
+    // A signed-in candidate may leave out the resume and their name and email.
+    const asCandidate = auth !== false && getDemoRole() === 'candidate';
+    const name = String(form.get('name') || (asCandidate ? state.candidate.name : '')).trim();
+    const email = String(form.get('email') || (asCandidate ? state.candidate.email : '')).trim();
     if (!name) fail(400, 'validation_error', 'Your name is required');
     if (!/^\S+@\S+\.\S+$/.test(email)) fail(400, 'validation_error', 'Enter a valid email address');
-    const application = createApplication(state, job, { name, email, phone: form.get('phone'), file: resumeFile(form), text });
+    const resume = asCandidate ? candidateResume(state, form, text) : { file: resumeFile(form), text };
+    const application = createApplication(state, job, { name, email, phone: form.get('phone'), ...resume });
+    if (asCandidate) application.candidate_id = DEMO_CANDIDATE.id;
     return { token: application.token };
   }],
   ['GET', /^\/public\/applications\/([^/]+)$/, ({ state, params }) => toJourney(state, findByToken(state, params[0]))],
@@ -525,23 +665,126 @@ const routes = [
   }],
   ['POST', /^\/public\/resume-match$/, ({ state, form, text }) => {
     const file = resumeFile(form);
-    let job;
-    if (form.get('live_job_id')) {
-      job = buildLiveJobs().find((item) => item.id === form.get('live_job_id'));
-    } else if (form.get('job_slug')) {
-      job = state.jobs.find((item) => item.slug === form.get('job_slug') && item.status === 'open');
-    } else if (form.get('description')) {
-      job = { title: '', description: String(form.get('description')) };
-    } else {
-      fail(400, 'validation_error', 'Say which job to compare the resume with');
+    return matchResume({ text, fileName: file.name }, matchTarget(state, (key) => form.get(key)));
+  }],
+  ['POST', /^\/public\/resume-quality$/, ({ form, text }) => scoreResumeQuality({ text, fileName: resumeFile(form).name })],
+
+  // Candidate account (role candidate)
+  ['GET', /^\/me\/profile$/, ({ state }) => ({ profile: toProfile(state) })],
+  ['PATCH', /^\/me\/profile$/, ({ state, body }) => {
+    for (const field of ['name', 'phone', 'headline', 'location']) {
+      if (body[field] !== undefined) state.candidate[field] = body[field] == null ? null : String(body[field]).trim();
     }
-    if (!job) fail(404, 'not_found', 'Job not found');
-    return matchResume({ text, fileName: file.name }, job);
+    if (!state.candidate.name) fail(400, 'validation_error', 'Your name is required');
+    return { profile: toProfile(state) };
+  }],
+  ['PUT', /^\/me\/resume$/, ({ state, form, text }) => {
+    const file = resumeFile(form);
+    state.candidate.resume = { filename: file.name, text: savedResumeText({ text, fileName: file.name }), updated_at: nowIso() };
+    return { profile: toProfile(state) };
+  }],
+  ['DELETE', /^\/me\/resume$/, ({ state }) => {
+    state.candidate.resume = null;
+    return { profile: toProfile(state) };
+  }],
+  ['GET', /^\/me\/applications$/, ({ state }) => ({
+    applications: state.applications
+      .filter((application) => isCandidates(state, application))
+      .sort((a, b) => b.created_at.localeCompare(a.created_at))
+      .map((application) => toMyApplication(state, application)),
+  })],
+  ['GET', /^\/me\/saved-jobs$/, ({ state }) => ({ saved: [...state.saved].sort((a, b) => b.saved_at.localeCompare(a.saved_at)) })],
+  ['POST', /^\/me\/saved-jobs$/, ({ state, body }) => {
+    if (!['hirevexa', 'live'].includes(body.kind)) fail(400, 'validation_error', 'kind must be hirevexa or live');
+    if (!body.ref || !body.title) fail(400, 'validation_error', 'ref and title are required');
+    const existing = state.saved.find((item) => item.kind === body.kind && item.ref === body.ref);
+    if (existing) return { saved: existing };
+    const saved = {
+      id: `s_${state.nextId++}`, kind: body.kind, ref: String(body.ref), title: String(body.title), company: String(body.company || ''),
+      location: body.location || '', url: body.url || null, saved_at: nowIso(),
+    };
+    state.saved.push(saved);
+    return { saved };
+  }],
+  ['DELETE', /^\/me\/saved-jobs\/([^/]+)$/, ({ state, params }) => {
+    if (!state.saved.some((item) => item.id === params[0])) fail(404, 'not_found', 'Saved job not found');
+    state.saved = state.saved.filter((item) => item.id !== params[0]);
+    return { ok: true };
+  }],
+  ['POST', /^\/me\/resume-match$/, ({ state, body }) => {
+    const resume = state.candidate.resume || fail(409, 'no_resume', 'Save a resume to your account first');
+    return matchResume({ text: resume.text, fileName: resume.filename }, matchTarget(state, (key) => body[key]));
+  }],
+
+  // Admin (role admin)
+  ['GET', /^\/admin\/overview$/, ({ state }) => {
+    const series = adminSeries(state);
+    const live = buildLiveJobs();
+    const allJobs = adminJobs(state);
+    return {
+      stats: {
+        users: state.users.length,
+        recruiters: state.users.filter((user) => user.role === 'recruiter').length,
+        candidates: state.users.filter((user) => user.role === 'candidate').length,
+        jobs: allJobs.length,
+        open_jobs: allJobs.filter((job) => job.status === 'open').length,
+        applications: allJobs.reduce((sum, job) => sum + job.applications_count, 0),
+        applications_last_7_days: series.applications.slice(-7).reduce((sum, day) => sum + day.count, 0),
+      },
+      live_jobs: {
+        total: live.length,
+        updated_at: new Date(Date.now() - 12 * 60_000).toISOString(),
+        sources: LIVE_SOURCES.map(({ id, name }) => ({ id, name, ok: true, count: live.filter((job) => job.source.id === id).length })),
+      },
+      llm: { provider: 'demo', model: 'rule-based simulator', reachable: true },
+      embeddings: { provider: 'demo', model: 'token overlap' },
+      series,
+    };
+  }],
+  ['GET', /^\/admin\/users$/, ({ state, query }) => {
+    const q = (query.get('q') || '').trim().toLowerCase();
+    const role = query.get('role') || '';
+    if (role && !['recruiter', 'candidate', 'admin'].includes(role)) fail(400, 'validation_error', 'Unknown role');
+    const matches = state.users
+      .filter((user) => (!role || user.role === role) && (!q || `${user.name} ${user.email} ${user.company || ''}`.toLowerCase().includes(q)))
+      .sort((a, b) => b.created_at.localeCompare(a.created_at));
+    const { slice, ...page } = paginate(matches, query);
+    return { users: slice.map((user) => toAdminUser(state, user)), ...page };
+  }],
+  ['PATCH', /^\/admin\/users\/([^/]+)$/, ({ state, params, body }) => {
+    const user = state.users.find((item) => item.id === params[0]) || fail(404, 'not_found', 'User not found');
+    if (typeof body.disabled !== 'boolean') fail(400, 'validation_error', 'disabled must be true or false');
+    if (user.id === DEMO_ADMIN.id && body.disabled) fail(409, 'cannot_disable_self', 'You cannot disable your own account');
+    user.disabled = body.disabled;
+    return { user: toAdminUser(state, user) };
+  }],
+  ['GET', /^\/admin\/jobs$/, ({ state, query }) => {
+    const q = (query.get('q') || '').trim().toLowerCase();
+    const status = query.get('status') || '';
+    const matches = adminJobs(state).filter((job) => (!status || job.status === status)
+      && (!q || `${job.title} ${job.company} ${job.owner.name} ${job.owner.email}`.toLowerCase().includes(q)));
+    const { slice, ...page } = paginate(matches, query);
+    return { jobs: slice, ...page };
+  }],
+  ['PATCH', /^\/admin\/jobs\/([^/]+)$/, ({ state, params, body }) => {
+    if (!['open', 'closed'].includes(body.status)) fail(400, 'validation_error', 'status must be open or closed');
+    const job = state.jobs.find((item) => item.id === params[0]) || state.platformJobs.find((item) => item.id === params[0])
+      || fail(404, 'not_found', 'Job not found');
+    job.status = body.status;
+    return { job: adminJobs(state).find((item) => item.id === job.id) };
   }],
 ];
 
+/** Which role a path needs, as in docs/API.md; public and auth routes need none. */
+function roleFor(pathname) {
+  if (/^\/(public|auth)\/|^\/health$/.test(pathname)) return null;
+  if (pathname.startsWith('/me/')) return 'candidate';
+  if (pathname.startsWith('/admin/')) return 'admin';
+  return 'recruiter';
+}
+
 function latencyFor(method, pathname) {
-  if (/\/jobs\/draft$|\/resume-match$/.test(pathname)) return 1400;
+  if (/\/jobs\/draft$|\/resume-match$|\/resume-quality$|^\/me\/resume$/.test(pathname)) return 1400;
   if (/\/ask$|\/interview\/answer$/.test(pathname)) return 900;
   return method === 'GET' ? 180 : 420;
 }
@@ -550,12 +793,13 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
  * Answer one API request from the mock.
- * @param {{method?: string, path: string, body?: object, form?: FormData}} request
- *   `path` is relative to /api and may carry a query string.
+ * @param {{method?: string, path: string, body?: object, form?: FormData, auth?: boolean|'optional'}} request
+ *   `path` is relative to /api and may carry a query string. `auth: false`
+ *   marks a public request sent without the (demo) session.
  * @returns {Promise<object>} The JSON the real API would return.
  * @throws {ApiError} With the status and code the real API would use.
  */
-export async function handleMockRequest({ method = 'GET', path, body, form }) {
+export async function handleMockRequest({ method = 'GET', path, body, form, auth = true }) {
   const [pathname, search = ''] = path.split('?');
   if (mockConfig.latency) await wait(latencyFor(method, pathname) * (0.8 + Math.random() * 0.5));
 
@@ -568,7 +812,9 @@ export async function handleMockRequest({ method = 'GET', path, body, form }) {
   for (const [routeMethod, pattern, handler] of routes) {
     const match = routeMethod === method && pathname.match(pattern);
     if (!match) continue;
-    const result = handler({ state, params: match.slice(1), body: body || {}, form, query: new URLSearchParams(search), text });
+    const role = roleFor(pathname);
+    if (role) requireRole(role);
+    const result = handler({ state, params: match.slice(1), body: body || {}, form, query: new URLSearchParams(search), text, auth });
     saveState(state);
     return JSON.parse(JSON.stringify(result));
   }

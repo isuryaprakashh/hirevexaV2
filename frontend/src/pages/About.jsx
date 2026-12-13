@@ -57,41 +57,39 @@ export default function About() {
     ];
 
     return (
-        <div className="min-h-screen bg-white">
+        <div className="min-h-dvh bg-background font-sans text-gray-900 antialiased">
             {/* Navigation */}
-            <nav className="fixed top-0 left-0 right-0 z-50 bg-white/90 backdrop-blur-md border-b border-gray-100">
+            <nav className="fixed top-0 left-0 right-0 z-50 border-b border-gray-200/70 bg-white/80 backdrop-blur-md">
                 <div className="max-w-7xl mx-auto px-6 py-4">
                     <div className="flex items-center justify-between">
                         <Link to="/" className="flex items-center gap-2">
                             <img src={HirevexaLogo} alt="Hirevexa" className="h-8 w-8" />
-                            <span className="text-xl font-bold text-gray-900">Hirevexa</span>
+                            <span className="font-display text-lg font-medium tracking-[-0.03em] text-gray-900">Hirevexa</span>
                         </Link>
-                        <Link to="/">
-                            <Button variant="ghost" size="sm" className="gap-2">
+                        <Button asChild variant="ghost" size="sm" className="gap-2"><Link to="/">
                                 <ArrowLeft className="h-4 w-4" />
                                 Back to Home
-                            </Button>
-                        </Link>
+                            </Link></Button>
                     </div>
                 </div>
             </nav>
 
             {/* Hero Section */}
-            <section className="pt-32 pb-16 px-6 bg-gradient-to-b from-emerald-50/50 to-white">
+            <section className="pt-32 pb-16 px-6">
                 <div className="max-w-4xl mx-auto text-center">
                     <motion.div
                         initial="hidden"
                         animate="visible"
                         variants={fadeInUp}
                     >
-                        <div className="inline-flex items-center gap-2 bg-emerald-100 text-emerald-700 px-4 py-2 rounded-full text-sm font-medium mb-6">
+                        <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-4 py-1.5 text-xs font-medium tracking-[0.18em] text-emerald-700 uppercase">
                             <Sparkles className="h-4 w-4" />
                             Our Story
                         </div>
-                        <h1 className="text-4xl md:text-5xl font-bold text-gray-900 mb-6">
+                        <h1 className="mb-6 font-display text-4xl font-light tracking-[-0.045em] text-gray-900 md:text-6xl md:leading-[1.05]">
                             Reimagining the Future<br />of Hiring
                         </h1>
-                        <p className="text-xl text-gray-600 max-w-2xl mx-auto">
+                        <p className="mx-auto max-w-2xl text-lg font-light leading-relaxed text-gray-600 sm:text-xl">
                             We&apos;re building the AI-powered platform that helps companies find incredible talent while giving every candidate a fair chance to shine.
                         </p>
                     </motion.div>
@@ -99,7 +97,7 @@ export default function About() {
             </section>
 
             {/* Stats */}
-            <section className="py-12 px-6 bg-white">
+            <section className="py-12 px-6">
                 <motion.div
                     className="max-w-4xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-8"
                     initial="hidden"
@@ -109,7 +107,7 @@ export default function About() {
                 >
                     {stats.map((stat, i) => (
                         <motion.div key={i} variants={fadeInUp} className="text-center">
-                            <div className="text-3xl font-bold text-emerald-600">{stat.value}</div>
+                            <div className="font-display text-4xl font-light tracking-[-0.04em] text-emerald-700 tabular-nums">{stat.value}</div>
                             <div className="text-sm text-gray-600 mt-1">{stat.label}</div>
                         </motion.div>
                     ))}
@@ -117,7 +115,7 @@ export default function About() {
             </section>
 
             {/* Mission Section */}
-            <section className="py-16 px-6 bg-gray-50">
+            <section className="py-16 px-6">
                 <div className="max-w-4xl mx-auto">
                     <motion.div
                         initial="hidden"
@@ -126,7 +124,7 @@ export default function About() {
                         variants={fadeInUp}
                         className="text-center"
                     >
-                        <h2 className="text-3xl font-bold text-gray-900 mb-6">Our Mission</h2>
+                        <h2 className="mb-6 font-display text-3xl font-light tracking-[-0.04em] text-gray-900 sm:text-4xl">Our Mission</h2>
                         <p className="text-lg text-gray-600 mb-8">
                             Hirevexa was founded with a simple belief: hiring shouldn&apos;t be painful. Too many great candidates get overlooked, and too many recruiters waste time on repetitive tasks. We created an AI that understands resumes at a deeper level, helping teams make better decisions faster while ensuring no qualified candidate slips through the cracks.
                         </p>
@@ -138,7 +136,7 @@ export default function About() {
             </section>
 
             {/* Values */}
-            <section className="py-16 px-6 bg-white">
+            <section className="py-16 px-6">
                 <div className="max-w-6xl mx-auto">
                     <motion.div
                         className="text-center mb-12"
@@ -147,7 +145,7 @@ export default function About() {
                         viewport={{ once: true }}
                         variants={fadeInUp}
                     >
-                        <h2 className="text-3xl font-bold text-gray-900 mb-4">Our Values</h2>
+                        <h2 className="mb-4 font-display text-3xl font-light tracking-[-0.04em] text-gray-900 sm:text-4xl">Our Values</h2>
                         <p className="text-gray-600">The principles that guide everything we do</p>
                     </motion.div>
 
@@ -162,12 +160,12 @@ export default function About() {
                             <motion.div
                                 key={i}
                                 variants={fadeInUp}
-                                className="p-6 bg-gray-50 rounded-2xl text-center hover:shadow-lg transition-shadow"
+                                className="rounded-2xl border border-gray-200/70 bg-white p-6 text-center"
                             >
-                                <div className="w-12 h-12 bg-emerald-100 rounded-xl flex items-center justify-center text-emerald-600 mx-auto mb-4">
+                                <div className="mx-auto mb-4 flex h-11 w-11 items-center justify-center rounded-full bg-emerald-50 text-emerald-700">
                                     {value.icon}
                                 </div>
-                                <h3 className="font-semibold text-gray-900 mb-2">{value.title}</h3>
+                                <h3 className="mb-2 font-medium text-gray-900">{value.title}</h3>
                                 <p className="text-sm text-gray-600">{value.description}</p>
                             </motion.div>
                         ))}
@@ -176,7 +174,7 @@ export default function About() {
             </section>
 
             {/*  Leadership Team  */}
-            <section className="py-16 px-6 bg-gray-50">
+            <section className="py-16 px-6">
                 <div className="max-w-4xl mx-auto">
                     <motion.div
                         className="text-center mb-12"
@@ -185,7 +183,7 @@ export default function About() {
                         viewport={{ once: true }}
                         variants={fadeInUp}
                     >
-                        <h2 className="text-3xl font-bold text-gray-900 mb-4">Leadership Team</h2>
+                        <h2 className="mb-4 font-display text-3xl font-light tracking-[-0.04em] text-gray-900 sm:text-4xl">Leadership Team</h2>
                         <p className="text-gray-600">The people driving our mission forward</p>
                     </motion.div>
 
@@ -203,9 +201,9 @@ export default function About() {
                                 className="text-center"
                             >
                                 <div className={`w-24 h-24 ${member.bg} rounded-2xl mx-auto mb-4 flex items-center justify-center`}>
-                                    <Users className="h-10 w-10 text-gray-400" />
+                                    <Users className="h-8 w-8 text-gray-600" />
                                 </div>
-                                <h3 className="font-semibold text-gray-900">{member.name}</h3>
+                                <h3 className="font-medium text-gray-900">{member.name}</h3>
                                 <p className="text-sm text-gray-600">{member.role}</p>
                             </motion.div>
                         ))}
@@ -214,7 +212,7 @@ export default function About() {
             </section>
 
             {/* Global Presence */}
-            <section className="py-16 px-6 bg-emerald-600 text-white">
+            <section className="mx-4 my-8 rounded-[1.5rem] bg-emerald-700 px-6 py-16 text-white sm:mx-6">
                 <div className="max-w-4xl mx-auto text-center">
                     <motion.div
                         initial="hidden"
@@ -222,13 +220,13 @@ export default function About() {
                         viewport={{ once: true }}
                         variants={fadeInUp}
                     >
-                        <Globe className="h-12 w-12 mx-auto mb-6 text-emerald-200" />
-                        <h2 className="text-3xl font-bold mb-4">Trusted Globally</h2>
+                        <Globe className="mx-auto mb-6 h-8 w-8 text-emerald-200" />
+                        <h2 className="mb-4 font-display text-3xl font-light tracking-[-0.04em] sm:text-4xl">Trusted Globally</h2>
                         <p className="text-lg text-emerald-100 mb-6">
                             From startups in San Francisco to enterprises in Singapore, Hirevexa powers hiring for companies across 40+ countries.
                         </p>
                         <div className="flex items-center justify-center gap-4">
-                            <Award className="h-8 w-8 text-emerald-200" />
+                            <Award className="h-6 w-6 text-emerald-200" />
                             <span className="text-emerald-100">Winner, HR Tech Innovation Award 2025</span>
                         </div>
                     </motion.div>
@@ -236,7 +234,7 @@ export default function About() {
             </section>
 
             {/* CTA */}
-            <section className="py-16 px-6 bg-white">
+            <section className="py-16 px-6">
                 <div className="max-w-4xl mx-auto text-center">
                     <motion.div
                         initial="hidden"
@@ -244,29 +242,27 @@ export default function About() {
                         viewport={{ once: true }}
                         variants={fadeInUp}
                     >
-                        <h2 className="text-3xl font-bold text-gray-900 mb-4">Join the Team</h2>
+                        <h2 className="mb-4 font-display text-3xl font-light tracking-[-0.04em] text-gray-900 sm:text-4xl">Join the Team</h2>
                         <p className="text-gray-600 mb-8">
                             We&apos;re always looking for talented people who share our passion for transforming hiring.
                         </p>
                         <div className="flex flex-wrap justify-center gap-4">
-                            <Button className="bg-emerald-600 hover:bg-emerald-700">
+                            <Button>
                                 View Open Positions
                                 <ArrowRight className="ml-2 h-4 w-4" />
                             </Button>
-                            <Link to="/dashboard">
-                                <Button variant="outline">
+                            <Button asChild variant="outline"><Link to="/dashboard">
                                     Try Hirevexa Free
-                                </Button>
-                            </Link>
+                                </Link></Button>
                         </div>
                     </motion.div>
                 </div>
             </section>
 
             {/* Simple Footer */}
-            <footer className="py-8 px-6 bg-gray-900 text-white">
+            <footer className="border-t border-gray-200/70 px-6 py-8">
                 <div className="max-w-7xl mx-auto text-center">
-                    <p className="text-gray-400 text-sm">© 2026 Hirevexa. All rights reserved.</p>
+                    <p className="text-sm text-gray-600">© 2026 Hirevexa. All rights reserved.</p>
                 </div>
             </footer>
         </div>

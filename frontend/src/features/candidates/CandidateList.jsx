@@ -25,7 +25,7 @@ function Scores({ application }) {
   if (application.analysis_status === 'pending') {
     return (
       <div role="status" className="col-span-2 mt-3 flex items-center gap-3 @4xl:mt-0">
-        <span className="text-[13px] text-gray-500">Analysing resume</span>
+        <span className="text-[13px] text-gray-600">Analysing resume</span>
         <Skeleton className="h-1 w-24 rounded-full" />
       </div>
     );
@@ -33,9 +33,9 @@ function Scores({ application }) {
   const { scores } = application;
   return (
     <>
-      <p className="absolute top-4 right-0 @4xl:static @4xl:text-right">
+      <p className="absolute top-4 right-4 sm:right-5 @4xl:static @4xl:text-right">
         <span className="sr-only">Overall score: </span>
-        <span className={cn('font-display text-xl font-extrabold tracking-tight tabular-nums', TONE_TEXT[scoreTone(scores.overall)])}>
+        <span className={cn('font-display text-2xl font-light tracking-[-0.04em] tabular-nums', TONE_TEXT[scoreTone(scores.overall)])}>
           {scores.overall ?? '–'}
         </span>
       </p>
@@ -58,22 +58,22 @@ function Row({ application, showJob, onMoveStage }) {
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.25 }}
-      className={cn('relative py-4 hover:bg-gray-50/70 @4xl:grid @4xl:px-3', columns(Boolean(onMoveStage)))}
+      className={cn('relative px-4 py-4 transition-colors first:rounded-t-2xl last:rounded-b-2xl hover:bg-gray-50/70 sm:px-5 @4xl:grid', columns(Boolean(onMoveStage)))}
     >
       <div className="min-w-0 pr-14 @4xl:pr-0">
         <Link
           to={paths.candidate(application.id)}
-          className="font-medium text-gray-900 outline-none after:absolute after:inset-0 focus-visible:after:rounded-lg focus-visible:after:outline-2 focus-visible:after:outline-emerald-600"
+          className="font-medium text-gray-900 outline-none after:absolute after:inset-0 focus-visible:after:rounded-2xl focus-visible:after:outline-2 focus-visible:after:outline-offset-[-2px] focus-visible:after:outline-emerald-600"
         >
           {application.name}
         </Link>
-        <p className="truncate text-[13px] text-gray-500">{showJob ? application.job_title : application.email}</p>
+        <p className="truncate text-[13px] text-gray-600">{showJob ? application.job_title : application.email}</p>
       </div>
       <div className="mt-2 @4xl:mt-0">
         <StageBadge stage={application.stage} />
       </div>
       <Scores application={application} />
-      <p className="mt-3 text-[13px] text-gray-500 @4xl:mt-0 @4xl:text-right">
+      <p className="mt-3 text-[13px] text-gray-600 @4xl:mt-0 @4xl:text-right">
         <span className="sr-only">Applied </span>{timeAgo(application.created_at)}
       </p>
       {onMoveStage && (
@@ -105,7 +105,7 @@ export function CandidateList({ applications, showJob = false, onMoveStage }) {
     <div className="@container">
       <div
         aria-hidden="true"
-        className={cn('hidden border-b border-gray-200 px-3 pb-2.5 text-xs font-medium text-gray-500 @4xl:grid', columns(Boolean(onMoveStage)))}
+        className={cn('hidden px-5 pb-2.5 text-xs font-medium text-gray-600 @4xl:grid', columns(Boolean(onMoveStage)))}
       >
         <span>Candidate</span>
         <span>Stage</span>
@@ -114,7 +114,7 @@ export function CandidateList({ applications, showJob = false, onMoveStage }) {
         <span className="text-right">Applied</span>
         {onMoveStage && <span>Move to</span>}
       </div>
-      <ul className="divide-y divide-gray-200 border-y border-gray-200 @4xl:border-t-0">
+      <ul className="divide-y divide-gray-200/70 rounded-2xl border border-gray-200/70 bg-white">
         <AnimatePresence initial={false}>
           {applications.map((application) => (
             <Row key={application.id} application={application} showJob={showJob} onMoveStage={onMoveStage} />
@@ -127,9 +127,9 @@ export function CandidateList({ applications, showJob = false, onMoveStage }) {
 
 export function CandidateListSkeleton({ rows = 5 }) {
   return (
-    <div role="status" aria-label="Loading candidates" className="divide-y divide-gray-200 border-y border-gray-200">
+    <div role="status" aria-label="Loading candidates" className="divide-y divide-gray-200/70 rounded-2xl border border-gray-200/70 bg-white">
       {Array.from({ length: rows }, (_, index) => (
-        <div key={index} className="flex items-center justify-between gap-6 py-4">
+        <div key={index} className="flex items-center justify-between gap-6 px-4 py-4 sm:px-5">
           <div className="space-y-2">
             <Skeleton className="h-4 w-40" />
             <Skeleton className="h-3 w-56 max-w-full" />

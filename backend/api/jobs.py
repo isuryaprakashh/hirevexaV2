@@ -2,15 +2,14 @@
 from __future__ import annotations
 
 from flask import Blueprint, jsonify
-from sqlalchemy import select
 
 from api.serializers import application_summary, job_view
 from api.validation import json_body, line_field, single_line, string_field
 from config import Config
-from db import Application, Job, session_scope
-from db.models import JOB_STATUSES
-from errors import ValidationError
-from security.auth import current_user, require_auth
+from db.documents import JOB_STATUSES, Record
+from db.repositories import applications, jobs
+from errors import NotFound, ValidationError
+from security.auth import current_user, require_recruiter
 from services import job_service
 from services.assessment_schema import validate_assessment
 from services.job_draft_service import job_draft_service
@@ -75,58 +74,49 @@ def _job_fields(data: dict, *, partial: bool) -> dict[str, object]:
     return fields
 
 
-def _view(session, job: Job) -> dict:
-    return job_view(job, job_service.stage_counts(session, [job.id])[job.id])
+def _view(job: Record) -> dict:
+    return job_view(job, applications.stage_counts([job["id"]])[job["id"]])
 
 
-def _job_views(session, user_id: str) -> list[dict]:
-    jobs = session.scalars(
-        select(Job).where(Job.user_id == user_id).order_by(Job.created_at.desc())
-    ).all()
-    counts = job_service.stage_counts(session, [job.id for job in jobs])
-    return [job_view(job, counts[job.id]) for job in jobs]
+def _job_views(owned: list[Record]) -> list[dict]:
+    counts = applications.stage_counts([job["id"] for job in owned])
+    return [job_view(job, counts[job["id"]]) for job in owned]
 
 
 @jobs_bp.route("/overview", methods=["GET"])
-@require_auth
+@require_recruiter
 def overview():
     """Dashboard numbers, the latest applications and every job.
 
     ``awaiting_review`` counts candidates who finished the interview and are
     waiting for the recruiter's decision (stage ``interviewed``).
     """
-    user_id = current_user().id
-    with session_scope() as session:
-        jobs = _job_views(session, user_id)
-        recent = session.execute(
-            select(Application, Job.title)
-            .join(Job, Job.id == Application.job_id)
-            .where(Job.user_id == user_id)
-            .order_by(Application.created_at.desc())
-            .limit(_RECENT_APPLICATIONS)
-        ).all()
-        recent_applications = [application_summary(application, title) for application, title in recent]
+    owned = jobs.list_for_owner(current_user()["id"])
+    views = _job_views(owned)
+    titles = {job["id"]: job["title"] for job in owned}
+    recent = applications.recent_for_jobs(list(titles), _RECENT_APPLICATIONS) if titles else []
     return jsonify({
         "stats": {
-            "open_jobs": sum(job["status"] == "open" for job in jobs),
-            "candidates": sum(job["stats"]["total"] for job in jobs),
-            "awaiting_review": sum(job["stats"]["interviewed"] for job in jobs),
-            "shortlisted": sum(job["stats"]["shortlisted"] for job in jobs),
+            "open_jobs": sum(job["status"] == "open" for job in views),
+            "candidates": sum(job["stats"]["total"] for job in views),
+            "awaiting_review": sum(job["stats"]["interviewed"] for job in views),
+            "shortlisted": sum(job["stats"]["shortlisted"] for job in views),
         },
-        "recent_applications": recent_applications,
-        "jobs": jobs,
+        "recent_applications": [
+            application_summary(application, titles[application["job_id"]]) for application in recent
+        ],
+        "jobs": views,
     })
 
 
 @jobs_bp.route("/jobs", methods=["GET"])
-@require_auth
+@require_recruiter
 def list_jobs():
-    with session_scope() as session:
-        return jsonify({"jobs": _job_views(session, current_user().id)})
+    return jsonify({"jobs": _job_views(jobs.list_for_owner(current_user()["id"]))})
 
 
 @jobs_bp.route("/jobs/draft", methods=["POST"])
-@require_auth
+@require_recruiter
 def draft_job():
     """Body: ``{title, description}`` -> ``{requirements, assessment}``. Nothing is saved."""
     fields = _job_fields(json_body(), partial=False)
@@ -134,7 +124,7 @@ def draft_job():
 
 
 @jobs_bp.route("/jobs", methods=["POST"])
-@require_auth
+@require_recruiter
 def create_job():
     """Create a job. Requirements and assessment are drafted when not supplied.
 
@@ -147,37 +137,30 @@ def create_job():
         fields.setdefault("requirements", draft["requirements"])
         fields.setdefault("assessment", draft["assessment"])
     fields.setdefault("interview_question_count", Config.DEFAULT_INTERVIEW_QUESTIONS)
-    with session_scope() as session:
-        job = Job(user_id=current_user().id, slug=job_service.new_slug(session, fields["title"]), **fields)
-        session.add(job)
-        session.flush()
-        return jsonify({"job": _view(session, job)}), 201
+    return jsonify({"job": _view(job_service.create(current_user()["id"], fields))}), 201
 
 
 @jobs_bp.route("/jobs/<job_id>", methods=["GET"])
-@require_auth
+@require_recruiter
 def get_job(job_id: str):
-    with session_scope() as session:
-        return jsonify({"job": _view(session, job_service.owned_job(session, current_user().id, job_id))})
+    return jsonify({"job": _view(job_service.owned_job(current_user()["id"], job_id))})
 
 
 @jobs_bp.route("/jobs/<job_id>", methods=["PATCH"])
-@require_auth
+@require_recruiter
 def update_job(job_id: str):
     """Change any editable job field. The slug (public link) never changes."""
     fields = _job_fields(json_body(), partial=True)
-    with session_scope() as session:
-        job = job_service.owned_job(session, current_user().id, job_id)
-        for name, value in fields.items():
-            setattr(job, name, value)
-        session.flush()
-        return jsonify({"job": _view(session, job)})
+    user_id = current_user()["id"]
+    job = jobs.update(job_id, fields, owner_id=user_id) if fields else job_service.owned_job(user_id, job_id)
+    if job is None:
+        raise NotFound("Job not found")
+    return jsonify({"job": _view(job)})
 
 
 @jobs_bp.route("/jobs/<job_id>", methods=["DELETE"])
-@require_auth
+@require_recruiter
 def delete_job(job_id: str):
-    """Delete a job and, through the foreign key cascade, its applications."""
-    with session_scope() as session:
-        session.delete(job_service.owned_job(session, current_user().id, job_id))
+    """Delete a job and its applications."""
+    job_service.delete(job_service.owned_job(current_user()["id"], job_id)["id"])
     return jsonify({"ok": True})

@@ -29,3 +29,9 @@ export function useAuth() {
   if (!value) throw new Error('useAuth must be used inside AuthProvider');
   return value;
 }
+
+/** The signed-in candidate, or null for anyone else (signed out, recruiter, admin, still loading). */
+export function useCandidate() {
+  const { status, user } = useAuth();
+  return status === 'authed' && user.role === 'candidate' ? user : null;
+}

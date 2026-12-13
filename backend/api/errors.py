@@ -2,7 +2,8 @@
 
 Every failure is answered as ``{"error": {"code": "snake_case", "message":
 "Human readable"}}`` with a 4xx/5xx status: errors raised on purpose
-(``AppError``), unreadable uploads, an unreachable AI engine, Flask's own 404 /
+(``AppError``), unreadable uploads, an unreachable AI engine or database
+(503), Flask's own 404 /
 405 / 413, and anything unexpected. Unexpected exceptions are logged with a
 traceback and answered with a generic message, so internals never reach the
 browser.
@@ -14,6 +15,7 @@ import logging
 from flask import Flask, jsonify
 from werkzeug.exceptions import HTTPException
 
+from db import DatabaseError, is_outage
 from errors import AppError
 from security.rate_limit import RateLimited
 from services.file_service import FileExtractionError
@@ -24,6 +26,7 @@ logger = logging.getLogger(__name__)
 AI_UNAVAILABLE_MESSAGE = (
     "The AI engine is not reachable. Start Ollama (or configure Gemini) and try again."
 )
+DATABASE_UNAVAILABLE_MESSAGE = "The database is not reachable right now. Please try again in a moment."
 
 # Stable codes and client-safe messages for the HTTP errors Flask raises itself.
 _HTTP_ERRORS = {
@@ -58,6 +61,15 @@ def register_error_handlers(app: Flask) -> None:
     def handle_llm_error(error: LLMError):
         logger.warning("LLM unavailable: %s", error)
         return error_response("ai_unavailable", AI_UNAVAILABLE_MESSAGE, 503)
+
+    @app.errorhandler(DatabaseError)
+    def handle_database_error(error: DatabaseError):
+        if is_outage(error):
+            # The type is enough to diagnose; driver messages can name hosts.
+            logger.warning("Database unavailable: %s", type(error).__name__)
+            return error_response("database_unavailable", DATABASE_UNAVAILABLE_MESSAGE, 503)
+        logger.exception("Database error: %s", type(error).__name__)
+        return error_response("internal_error", "Internal server error", 500)
 
     @app.errorhandler(HTTPException)
     def handle_http_error(error: HTTPException):

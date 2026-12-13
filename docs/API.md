@@ -116,7 +116,7 @@ Passwords are at least 8 characters. Tokens expire after 7 days.
 | PATCH | `/api/applications/:id` | `{stage?, notes?}` | `{application: ApplicationDetail}` |
 | DELETE | `/api/applications/:id` | | `{ok: true}` |
 | POST | `/api/applications/:id/ask` | `{message}` | `{reply, sources: [string]}` question answered from the resume |
-| GET | `/api/health` | (no auth) | `{status, llm: {provider, model}, embeddings: {provider, model}}` |
+| GET | `/api/health` | (no auth) | `{status, llm: {provider, model}, embeddings: {provider, model}, database: {ok}}` |
 
 A recruiter only sees their own jobs and those jobs' applications; anything
 else is 404.
@@ -218,8 +218,9 @@ routes (`/api/admin/...`) need role `admin`. A disabled user gets 403
 `account_disabled` on login and on every authenticated call.
 
 Applying never requires an account. A signed-in candidate who applies has the
-application linked to them; applications made earlier with the same email are
-linked when that candidate registers or signs in.
+application linked to them. Applications made without signing in are never
+attached later by matching the email: addresses are not verified, so that would
+let anyone who registers an address see another person's applications.
 
 ### Resume quality (public and candidate)
 
@@ -289,7 +290,7 @@ candidate; then `resume` may be omitted to use the saved resume, and
 
 | Method | Path | Query / body | Returns |
 | --- | --- | --- | --- |
-| GET | `/api/admin/overview` | | `{stats: {users, recruiters, candidates, jobs, open_jobs, applications, applications_last_7_days}, live_jobs: {total, updated_at, sources: [{id, name, ok, count}]}, llm: {provider, model, reachable}, embeddings: {provider, model}}` |
+| GET | `/api/admin/overview` | | `{stats: {users, recruiters, candidates, jobs, open_jobs, applications, applications_last_7_days}, live_jobs: {total, updated_at, sources: [{id, name, ok, count}]}, llm: {provider, model, reachable}, embeddings: {provider, model}, series: AdminSeries}` |
 | GET | `/api/admin/users` | `?q=&role=&page=1&per_page=25` | `{users: [User + {disabled, jobs_count, applications_count}], total, page, per_page}` |
 | PATCH | `/api/admin/users/:id` | `{disabled}` | `{user}` (an admin cannot disable themself; disabling revokes tokens) |
 | GET | `/api/admin/jobs` | `?q=&status=&page=1&per_page=25` | `{jobs: [{id, slug, title, company, owner: {id, name, email}, status, applications_count, created_at}], total, page, per_page}` |
@@ -297,8 +298,28 @@ candidate; then `resume` may be omitted to use the saved resume, and
 
 Admins cannot read resumes, answers or scorecards.
 
+Admin details:
+- `PATCH /api/admin/users/:id` returns the admin user row (User plus `disabled`,
+  `jobs_count`, `applications_count`). Disabling yourself is 409 `cannot_disable_self`.
+  Disabling deletes the user's tokens, so an existing token then gets 401.
+- `PATCH /api/admin/jobs/:id` returns the admin job row; `status: "draft"` is 400.
+- `applications_count` is applications received (recruiter) or linked (candidate).
+
+```jsonc
+// AdminSeries: last 30 days, one entry per UTC day (oldest first, zero-filled), for the overview charts.
+{
+  "days": 30,
+  "signups": [ { "date": "2026-11-14", "recruiters": 1, "candidates": 4 } ],
+  "applications": [ { "date": "2026-11-14", "count": 7 } ],
+  "jobs_posted": [ { "date": "2026-11-14", "count": 2 } ],
+  "applications_by_stage": { "applied": 40, "assessed": 22, "interviewed": 15, "shortlisted": 6, "rejected": 9, "hired": 2 }
+}
+```
+
 ## Storage
 
 Data lives in MongoDB (`MONGODB_URI`, database `MONGODB_DB`, default `hirevexa`).
+When the database is unreachable, data routes answer 503 `database_unavailable`
+and `/api/health` reports `database.ok: false`.
 IDs stay opaque strings with the prefixes shown above (`u_`, `j_`, `a_`, `s_`);
 Mongo's `_id` never appears in a response.

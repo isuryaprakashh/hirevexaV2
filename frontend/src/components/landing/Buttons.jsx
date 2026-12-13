@@ -8,7 +8,7 @@ export function PrimaryLink({ to, children, className }) {
         <Link
             to={to}
             className={cn(
-                'group inline-flex items-center justify-center gap-2 rounded-full bg-emerald-700 px-6 py-3 text-[15px] font-semibold text-white shadow-[0_10px_30px_-12px_rgba(4,120,87,0.7)] transition-colors hover:bg-emerald-800',
+                'group inline-flex items-center justify-center gap-2 rounded-full bg-emerald-700 px-6 py-3 text-[15px] font-medium text-white shadow-[0_8px_24px_-12px_rgba(4,120,87,0.6)] transition-colors hover:bg-emerald-800',
                 className
             )}
         >
@@ -23,7 +23,7 @@ export function SecondaryLink({ to, children, className }) {
         <Link
             to={to}
             className={cn(
-                'inline-flex items-center justify-center rounded-full border border-gray-300 bg-white px-6 py-3 text-[15px] font-semibold text-gray-900 transition-colors hover:border-gray-900',
+                'inline-flex items-center justify-center rounded-full border border-gray-200 bg-white px-6 py-3 text-[15px] font-medium text-gray-900 shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-colors hover:border-gray-900',
                 className
             )}
         >

@@ -86,7 +86,7 @@ export function CandidatesPage() {
               {Object.entries(SORTS).map(([id, option]) => <option key={id} value={id}>{option.label}</option>)}
             </Select>
           </div>
-          <p className="mb-3 text-[13px] text-gray-500" aria-live="polite">
+          <p className="mb-3 text-[13px] text-gray-600" aria-live="polite">
             {visible.length} of {data.applications.length} candidate{data.applications.length === 1 ? '' : 's'}
           </p>
           {visible.length ? (

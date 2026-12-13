@@ -119,7 +119,14 @@ export function findEvidence(requirements, resumeText) {
   });
 }
 
-function fitVerdict(score) {
+/** One-line verdict. Recruiters get a hiring recommendation; candidates get advice on applying. */
+function fitVerdict(score, audience = 'recruiter') {
+  if (audience === 'candidate') {
+    if (score >= 85) return 'Strong fit: your resume covers most of what this role asks for.';
+    if (score >= 70) return 'Good fit with some gaps: worth applying, and worth naming the gaps you can cover.';
+    if (score >= 55) return 'Partial fit: apply if you can show the missing skills in other ways.';
+    return 'Weak fit for this role as written: tailor your resume first, or look at closer matches.';
+  }
   if (score >= 85) return 'Strong fit: recommend moving to the next step.';
   if (score >= 70) return 'Good fit with some gaps: worth a focused conversation.';
   if (score >= 55) return 'Partial fit: proceed only if the pipeline is thin.';
@@ -151,9 +158,10 @@ function placeholderResume(name, fileName, jobSkills) {
  * Simulated resume analysis against a job.
  * @param {{text: string, fileName: string, name: string}} input `text` is '' for binary files.
  * @param {{title: string, description: string, requirements: string[]}} job
+ * @param {'recruiter'|'candidate'} [audience] Who reads the summary: candidates get second-person wording.
  * @returns {{score: number, resume: object}} `resume` matches ApplicationDetail.resume.
  */
-export function analyzeResume({ text, fileName, name }, job) {
+export function analyzeResume({ text, fileName, name }, job, audience = 'recruiter') {
   const jobSkills = detectSkills(`${job.title}\n${job.description}\n${(job.requirements || []).join('\n')}`);
   const resumeText = text || placeholderResume(name, fileName, jobSkills);
   const resumeSkills = detectSkills(resumeText);
@@ -170,12 +178,21 @@ export function analyzeResume({ text, fileName, name }, job) {
   const score = Math.round((semantic + llm) / 2);
   const years = yearsOfExperience(resumeText);
 
-  const summary = [
-    fitVerdict(score),
-    years != null ? `About ${years} year${years === 1 ? '' : 's'} of experience.` : 'Length of experience is not stated.',
-    matched.length ? `Covers ${matched.slice(0, 5).join(', ')}.` : 'None of the key skills are named in the resume.',
-    missing.length ? `No mention of ${missing.slice(0, 4).join(', ')}.` : 'No obvious skill gaps.',
-  ].join(' ');
+  const candidate = audience === 'candidate';
+  const summary = (candidate
+    ? [
+      fitVerdict(score, audience),
+      years != null ? `Your resume shows about ${years} year${years === 1 ? '' : 's'} of experience.` : 'Your resume does not state how long you have worked.',
+      matched.length ? `It covers ${matched.slice(0, 5).join(', ')}.` : 'It does not name any of the key skills for this role.',
+      missing.length ? `Consider adding ${missing.slice(0, 4).join(', ')} if you have used them.` : 'No obvious skill gaps.',
+    ]
+    : [
+      fitVerdict(score),
+      years != null ? `About ${years} year${years === 1 ? '' : 's'} of experience.` : 'Length of experience is not stated.',
+      matched.length ? `Covers ${matched.slice(0, 5).join(', ')}.` : 'None of the key skills are named in the resume.',
+      missing.length ? `No mention of ${missing.slice(0, 4).join(', ')}.` : 'No obvious skill gaps.',
+    ]
+  ).join(' ');
 
   return {
     score,
@@ -450,7 +467,7 @@ export function matchResume(file, job) {
   const requirements = job.requirements?.length
     ? job.requirements
     : draftRequirements(job.title || 'this role', job.description, detectSkills(`${job.title}\n${job.description}`));
-  const { score, resume } = analyzeResume({ ...file, name: 'Sample Candidate' }, { ...job, requirements });
+  const { score, resume } = analyzeResume({ ...file, name: 'Sample Candidate' }, { ...job, requirements }, 'candidate');
   return {
     score,
     summary: resume.summary,
@@ -460,3 +477,189 @@ export function matchResume(file, job) {
     semantic_method: resume.semantic_method,
   };
 }
+
+// ---------------------------------------------------------------------------
+// Resume quality: job-independent and rule-based, the same shape as the real
+// ResumeQuality (docs/API.md). The real backend also scores with rules.
+// ---------------------------------------------------------------------------
+
+const QUALITY_WEIGHTS = { contact: 10, sections: 15, impact: 25, verbs: 15, length: 10, skills: 15, clarity: 10 };
+const QUALITY_LABELS = {
+  contact: 'Contact details', sections: 'Structure', impact: 'Measurable results', verbs: 'Action verbs',
+  length: 'Length', skills: 'Skills', clarity: 'Clarity',
+};
+const SECTION_PATTERNS = {
+  summary: /^(summary|profile|about( me)?|objective)$/i,
+  experience: /^(experience|work experience|employment|work history)$/i,
+  education: /^(education|qualifications)$/i,
+  skills: /^(skills|technical skills|core skills|tools)$/i,
+};
+const ACTION_VERBS = new Set([
+  'led', 'built', 'shipped', 'designed', 'launched', 'cut', 'reduced', 'grew', 'increased', 'improved', 'created',
+  'owned', 'delivered', 'developed', 'migrated', 'automated', 'mentored', 'ran', 'wrote', 'drove', 'scaled',
+  'introduced', 'rebuilt', 'negotiated', 'managed', 'established', 'implemented', 'deployed', 'redesigned', 'lifted',
+  'planned', 'analysed', 'analyzed', 'organised', 'organized', 'trained', 'won', 'saved', 'set',
+]);
+const WEAK_OPENERS = /^(responsible for|worked on|helped|assisted|involved in|duties included|tasked with|participated in)\b/i;
+
+/** A stand-in resume for files the browser cannot read, with the kind of gaps real resumes have. */
+function sampleQualityResume(fileName) {
+  const years = 3 + (hashString(fileName) % 6);
+  return [
+    'Alex Morgan',
+    `alex.morgan@example.com | Sample text: ${fileName} is not read in the demo, so this stand-in resume is scored instead.`,
+    '',
+    'EXPERIENCE',
+    `Operations Analyst - Harbour Freight Co. (${new Date().getFullYear() - years} - Present)`,
+    '- Responsible for weekly reporting to the leadership team',
+    '- Built a pricing dashboard in Tableau used by 40 account managers',
+    '- Worked on the migration of order data from spreadsheets to SQL',
+    '- Helped the sales team with ad hoc analysis when they needed numbers for customer meetings and quarterly planning sessions, often at short notice',
+    '- Cut month-end close from 6 days to 3 by automating reconciliations in Python',
+    '',
+    'EDUCATION',
+    'B.Sc., Economics',
+    '',
+    'SKILLS',
+    'SQL, Excel, Tableau, Python',
+  ].join('\n');
+}
+
+const qualityStatus = (score) => (score >= 80 ? 'pass' : score >= 50 ? 'warn' : 'fail');
+
+function qualityGrade(score) {
+  if (score < 50) return 'Needs work';
+  if (score < 70) return 'Fair';
+  if (score < 85) return 'Good';
+  return 'Strong';
+}
+
+const wordsIn = (text) => text.split(/\s+/).filter(Boolean);
+const clip = (line) => (line.length > 140 ? `${line.slice(0, 137).trimEnd()}...` : line);
+
+/**
+ * Simulated resume quality report.
+ * @param {{text: string, fileName: string}} file `text` is '' for files the browser cannot read.
+ * @returns {object} ResumeQuality
+ */
+export function scoreResumeQuality({ text, fileName }) {
+  const resumeText = text.trim() ? text : sampleQualityResume(fileName || 'resume.pdf');
+  const lines = resumeText.split('\n').map((line) => line.trim()).filter(Boolean);
+  const bullets = lines.filter((line) => /^[-•*]\s+/.test(line)).map((line) => line.replace(/^[-•*]\s+/, ''));
+  const wordCount = wordsIn(resumeText).length;
+  const checks = {};
+  const examples = {};
+
+  // Contact: email, phone, a profile or portfolio link.
+  const contact = {
+    email: /[\w.%+-]+@[\w.-]+\.[a-z]{2,}/i.test(resumeText),
+    phone: /\+?\d[\d ()-]{7,}\d/.test(resumeText),
+    link: /(linkedin\.com|github\.com|https?:\/\/|\b[a-z0-9-]+\.(dev|io|me)\b)/i.test(resumeText),
+  };
+  const missingContact = [contact.email ? null : 'email', contact.phone ? null : 'phone number', contact.link ? null : 'profile link'].filter(Boolean);
+  checks.contact = {
+    score: (contact.email ? 40 : 0) + (contact.phone ? 30 : 0) + (contact.link ? 30 : 0),
+    detail: missingContact.length ? `No ${missingContact.join(' or ')} found.` : 'Email, phone and a profile link found.',
+  };
+
+  // Structure: the four sections recruiters scan for.
+  const found = Object.entries(SECTION_PATTERNS).filter(([, pattern]) => lines.some((line) => pattern.test(line.replace(/:$/, '')))).map(([name]) => name);
+  const missingSections = Object.keys(SECTION_PATTERNS).filter((name) => !found.includes(name));
+  checks.sections = {
+    score: found.length * 25,
+    detail: missingSections.length ? `No ${missingSections.join(', ')} section.` : 'Summary, experience, education and skills sections found.',
+  };
+
+  // Measurable results: bullets that carry a number.
+  const withNumber = bullets.filter((line) => /\d/.test(line));
+  examples.impact = bullets.filter((line) => !/\d/.test(line)).slice(0, 3).map(clip);
+  checks.impact = bullets.length
+    ? { score: Math.round(Math.min(1, withNumber.length / bullets.length / 0.8) * 100), detail: `${withNumber.length} of ${bullets.length} bullets include a number.` }
+    : { score: 20, detail: 'No bullet points found, so results are hard to pick out.' };
+
+  // Action verbs: bullets that open with what was done.
+  const opener = (line) => line.split(/\s+/)[0].toLowerCase().replace(/[^a-z]/g, '');
+  const strong = bullets.filter((line) => ACTION_VERBS.has(opener(line)));
+  const weak = bullets.filter((line) => WEAK_OPENERS.test(line));
+  examples.verbs = weak.slice(0, 3).map(clip);
+  checks.verbs = bullets.length
+    ? {
+      score: Math.max(0, Math.round((strong.length / bullets.length) * 100 - weak.length * 5)),
+      detail: weak.length
+        ? `${strong.length} of ${bullets.length} bullets open with an action verb; ${weak.length} open with phrases like "responsible for".`
+        : `${strong.length} of ${bullets.length} bullets open with an action verb.`,
+    }
+    : { score: 30, detail: 'No bullet points to check.' };
+
+  // Length: enough to judge, short enough to read in a minute.
+  const lengthScore = wordCount >= 350 && wordCount <= 900 ? 100
+    : (wordCount >= 250 && wordCount < 350) || (wordCount > 900 && wordCount <= 1200) ? 75
+      : wordCount >= 150 && wordCount < 250 ? 55
+        : wordCount > 1200 ? 50 : 30;
+  checks.length = {
+    score: lengthScore,
+    detail: lengthScore === 100 ? `${wordCount} words, a comfortable length.`
+      : wordCount > 900 ? `${wordCount} words. Most strong resumes stay under 900.` : `${wordCount} words. Aim for 350 to 900 so there is enough to judge.`,
+  };
+
+  // Skills: named tools a recruiter can match.
+  const skills = detectSkills(resumeText);
+  const hasSkillsSection = found.includes('skills');
+  const skillScore = Math.min(100, (skills.length >= 8 ? 90 : skills.length >= 5 ? 75 : skills.length >= 3 ? 60 : skills.length ? 35 : 10) + (hasSkillsSection ? 10 : 0));
+  checks.skills = {
+    score: skillScore,
+    detail: skills.length
+      ? `${skills.length} recognised skill${skills.length === 1 ? '' : 's'}${hasSkillsSection ? ', listed in a skills section' : ', but no skills section'}.`
+      : 'No recognised tools or skills named.',
+  };
+
+  // Clarity: short bullets, no first-person filler.
+  const long = bullets.filter((line) => wordsIn(line).length > 28);
+  const firstPerson = lines.filter((line) => /\b(I|my|me)\b/.test(line));
+  examples.clarity = long.slice(0, 2).map(clip);
+  checks.clarity = {
+    score: Math.max(20, 100 - long.length * 15 - firstPerson.length * 10),
+    detail: long.length || firstPerson.length
+      ? [long.length && `${long.length} bullet${long.length === 1 ? ' runs' : 's run'} past 28 words`, firstPerson.length && `${firstPerson.length} line${firstPerson.length === 1 ? '' : 's'} in the first person`].filter(Boolean).join('; ') + '.'
+      : 'Bullets are short and direct.',
+  };
+
+  const list = Object.keys(QUALITY_WEIGHTS).map((id) => ({
+    id,
+    label: QUALITY_LABELS[id],
+    score: checks[id].score,
+    weight: QUALITY_WEIGHTS[id],
+    status: qualityStatus(checks[id].score),
+    detail: checks[id].detail,
+  }));
+  const score = Math.round(list.reduce((sum, check) => sum + check.score * check.weight, 0) / 100);
+
+  const advice = {
+    contact: { title: 'Complete your contact line', detail: `Add your ${missingContact.join(' and ')} at the top so a recruiter can reach you and see your work.` },
+    sections: { title: 'Add the missing sections', detail: `Recruiters scan for clear headings. Add: ${missingSections.join(', ')}.` },
+    impact: { title: 'Add numbers to your results', detail: `${bullets.length - withNumber.length} bullet${bullets.length - withNumber.length === 1 ? ' describes' : 's describe'} work without an outcome. Say what changed and by how much.` },
+    verbs: { title: 'Lead with what you did', detail: 'Open each bullet with a strong verb such as led, built or cut, instead of "responsible for" or "worked on".' },
+    length: { title: wordCount > 900 ? 'Trim it to the essentials' : 'Give a little more detail', detail: wordCount > 900 ? 'Cut older or less relevant roles to one line each.' : 'Add two or three results for each recent role.' },
+    skills: { title: 'Name your tools and skills', detail: hasSkillsSection ? 'List the specific tools you use, the way job posts name them.' : 'Add a skills section that lists the specific tools you use.' },
+    clarity: { title: 'Shorten long bullets', detail: 'Keep each bullet to one idea in under 25 words, and drop "I" and "my".' },
+  };
+  const suggestions = list
+    .filter((check) => check.status !== 'pass')
+    .sort((a, b) => (100 - b.score) * b.weight - (100 - a.score) * a.weight)
+    .slice(0, 6)
+    .map((check) => ({ check: check.id, ...advice[check.id], examples: examples[check.id] ?? [] }));
+  // A line is quoted once, under the suggestion that matters most.
+  const quoted = new Set();
+  suggestions.forEach((suggestion) => {
+    suggestion.examples = suggestion.examples.filter((line) => !quoted.has(line));
+    suggestion.examples.forEach((line) => quoted.add(line));
+  });
+
+  return { score, grade: qualityGrade(score), word_count: wordCount, checks: list, suggestions, ai_rewrite: null };
+}
+
+/** The resume text the demo keeps for a saved resume: read from .txt, a stand-in otherwise. */
+export const savedResumeText = ({ text, fileName }) => (text.trim() ? text : sampleQualityResume(fileName));
+
+/** Years of experience, as the candidate profile reports it. */
+export const resumeYears = (text) => yearsOfExperience(text);

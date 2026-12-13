@@ -3,7 +3,8 @@
 A candidate starts the interview from their private link and answers
 ``job.interview.question_count`` questions. Each answer is rated 1-10 with
 feedback for the recruiter, and the next question is written from the resume,
-the job and the conversation so far. State lives in ``Application.interview``:
+the job and the conversation so far. State is embedded in the application
+document under ``interview``:
 
     {"status": "active" | "completed", "question_count": 5,
      "turns": [{"question", "answer", "rating", "feedback"}],
@@ -15,11 +16,12 @@ Guarantees:
   with ``rating: null``; if it cannot write the next question (or the first
   one), a stock question is used so the candidate is never stuck.
 * One answer at a time. ``interview_busy_since`` is claimed with a conditional
-  UPDATE before the slow model calls and released afterwards, so a double
+  write before the slow model calls and released afterwards, so a double
   click or a second tab gets 409 instead of answering the same question
   twice. A claim older than ``_BUSY_EXPIRES_AFTER`` is treated as abandoned
-  (the process died mid-answer) so an interview cannot stay locked forever.
-* No database session is open while the model is working.
+  (the process died mid-answer) so an interview cannot stay locked forever;
+  the turn itself is appended only if the transcript still has the length it
+  had when the answer arrived, so a late original cannot add a second turn.
 
 Ratings and feedback are for the recruiter. This module stores them; the
 public API never returns them (see ``api/serializers.journey_view``).
@@ -29,11 +31,9 @@ from __future__ import annotations
 import logging
 from datetime import timedelta
 
-from sqlalchemy import or_, update
-
 from config import Config
-from db import Application, session_scope
-from db.models import utcnow
+from db.documents import has_assessment, utcnow
+from db.repositories import applications
 from errors import Conflict
 from services import application_service, prompts
 from services.llm_service import LLMError, LLMService, llm_service
@@ -79,100 +79,64 @@ class InterviewService:
     # ----------------------------------------------------------------- start
     def start(self, token: str) -> None:
         """Begin the interview. Calling it again while active changes nothing."""
-        with session_scope() as session:
-            application = application_service.by_token(session, token)
-            job = application.job
-            if job.has_assessment and application.assessment is None:
-                raise Conflict("Complete the assessment before the interview", code="interview_locked")
-            if application.interview is not None:
-                if application.interview["status"] == STATUS_COMPLETED:
-                    raise Conflict("This interview is already completed", code="interview_completed")
-                return
-            application_id = application.id
-            resume_text = application.resume_text
-            job_context = job_text(job.description, job.requirements, job.title)
-            question_count = job.interview_question_count
-
+        application, job = application_service.by_token(token, with_resume_text=True)
+        if has_assessment(job) and application["assessment"] is None:
+            raise Conflict("Complete the assessment before the interview", code="interview_locked")
+        if application["interview"] is not None:
+            if application["interview"]["status"] == STATUS_COMPLETED:
+                raise Conflict("This interview is already completed", code="interview_completed")
+            return
+        job_context = job_text(job["description"], job["requirements"], job["title"])
         state = {
             "status": STATUS_ACTIVE,
-            "question_count": question_count,
+            "question_count": job["interview_question_count"],
             "turns": [],
-            "current_question": self._next_question(resume_text, job_context, []),
+            "current_question": self._next_question(application["resume_text"], job_context, []),
         }
-        with session_scope() as session:
-            # Conditional write: of two simultaneous starts only one creates
-            # the interview; the other simply finds it started.
-            session.execute(
-                update(Application)
-                .where(Application.id == application_id, Application.interview.is_(None))
-                .values(interview=state, updated_at=utcnow())
-            )
+        # Conditional write: of two simultaneous starts only one creates the
+        # interview; the other simply finds it started.
+        applications.start_interview(application["id"], state)
 
     # ---------------------------------------------------------------- answer
     def answer(self, token: str, answer: str) -> None:
         """Record an answer, rate it and move to the next question."""
-        with session_scope() as session:
-            application = application_service.by_token(session, token)
-            state = application.interview
-            if state is None:
-                raise Conflict("The interview has not been started", code="interview_not_started")
-            if state["status"] != STATUS_ACTIVE:
-                raise Conflict("This interview is already completed", code="interview_completed")
-            now = utcnow()
-            claimed = session.execute(
-                update(Application)
-                .where(
-                    Application.id == application.id,
-                    or_(
-                        Application.interview_busy_since.is_(None),
-                        Application.interview_busy_since < now - _BUSY_EXPIRES_AFTER,
-                    ),
-                )
-                .values(interview_busy_since=now)
-            )
-            if claimed.rowcount == 0:
-                raise Conflict("The previous answer is still being processed", code="interview_busy")
-            application_id = application.id
-            resume_text = application.resume_text
-            job = application.job
-            job_context = job_text(job.description, job.requirements, job.title)
-            question = state["current_question"]
-            exchanges = [(turn["question"], turn["answer"]) for turn in state["turns"]] + [(question, answer)]
-            is_last = len(exchanges) >= state["question_count"]
+        application, job = application_service.by_token(token, with_resume_text=True)
+        state = application["interview"]
+        if state is None:
+            raise Conflict("The interview has not been started", code="interview_not_started")
+        if state["status"] != STATUS_ACTIVE:
+            raise Conflict("This interview is already completed", code="interview_completed")
+        application_id = application["id"]
+        if not applications.claim_interview(application_id, utcnow() - _BUSY_EXPIRES_AFTER):
+            raise Conflict("The previous answer is still being processed", code="interview_busy")
 
+        question = state["current_question"]
+        previous = state["turns"]
+        exchanges = [(turn["question"], turn["answer"]) for turn in previous] + [(question, answer)]
+        is_last = len(exchanges) >= state["question_count"]
         try:
             evaluation = self._evaluate(question, answer)
-            next_question = None if is_last else self._next_question(resume_text, job_context, exchanges)
+            next_question = None if is_last else self._next_question(
+                application["resume_text"],
+                job_text(job["description"], job["requirements"], job["title"]),
+                exchanges,
+            )
         except BaseException:
-            self._release(application_id)
+            applications.release_interview(application_id)
             raise
 
-        with session_scope() as session:
-            application = session.get(Application, application_id)
-            if application is None:
-                return   # deleted by the recruiter while the model was thinking
-            state = application.interview
-            turns = [*state["turns"], {"question": question, "answer": answer, **evaluation}]
-            # A new dict, so SQLAlchemy sees the JSON column change.
-            application.interview = {
-                **state,
-                "turns": turns,
-                "current_question": next_question,
-                "status": STATUS_COMPLETED if is_last else STATUS_ACTIVE,
-            }
-            application.interview_score = interview_score(turns)
-            application.interview_busy_since = None
-            if is_last and application.stage in _STAGES_BEFORE:
-                application.stage = _STAGE_AFTER
-
-    @staticmethod
-    def _release(application_id: str) -> None:
-        with session_scope() as session:
-            session.execute(
-                update(Application)
-                .where(Application.id == application_id)
-                .values(interview_busy_since=None)
-            )
+        turn = {"question": question, "answer": answer, **evaluation}
+        # Deleted by the recruiter while the model was thinking, or an answer
+        # whose lock was presumed abandoned already moved on: nothing to write.
+        applications.record_interview_turn(
+            application_id,
+            answered_before=len(previous),
+            turn=turn,
+            next_question=next_question,
+            status=STATUS_COMPLETED if is_last else STATUS_ACTIVE,
+            score=interview_score([*previous, turn]),
+            advance=(_STAGES_BEFORE, _STAGE_AFTER) if is_last else None,
+        )
 
     # ----------------------------------------------------------------- model
     def _next_question(self, resume_text: str, job_context: str, exchanges: list[tuple[str, str]]) -> str:

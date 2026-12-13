@@ -18,19 +18,19 @@ const STEPS = ['Details', 'Review the draft', 'Share'];
 
 function StepIndicator({ current }) {
   return (
-    <ol className="mt-6 flex flex-wrap gap-x-6 gap-y-2 border-b border-gray-200 pb-4 text-sm">
+    <ol className="mt-6 flex flex-wrap gap-x-6 gap-y-2 border-b border-gray-200/70 pb-4 text-sm">
       {STEPS.map((label, index) => (
         <li
           key={label}
           aria-current={index === current ? 'step' : undefined}
-          className={cn('flex items-center gap-2', index === current ? 'font-semibold text-gray-900' : 'text-gray-500')}
+          className={cn('flex items-center gap-2', index === current ? 'font-medium text-gray-900' : 'text-gray-600')}
         >
           <span
             className={cn(
-              'flex size-6 items-center justify-center rounded-full text-xs font-semibold tabular-nums',
+              'flex size-6 items-center justify-center rounded-full text-xs font-medium tabular-nums',
               index < current && 'bg-emerald-50 text-emerald-800',
-              index === current && 'bg-emerald-600 text-white',
-              index > current && 'bg-gray-100 text-gray-500'
+              index === current && 'bg-emerald-700 text-white',
+              index > current && 'bg-gray-200/70 text-gray-600'
             )}
           >
             {index + 1}
@@ -57,7 +57,7 @@ function ShareStep({ job }) {
   const paths = usePaths();
   return (
     <FadeIn className="max-w-xl">
-      <h2 className="font-display text-xl font-bold tracking-tight text-gray-900">{job.title} is live</h2>
+      <h2 className="font-display text-2xl font-light tracking-[-0.025em] text-gray-900">{job.title} is live</h2>
       <p className="mt-2 text-[15px] leading-relaxed text-gray-600">
         Share this one link. Candidates apply with a resume, take the assessment and do the interview from it, and each of them shows up in your pipeline as they go.
       </p>
@@ -136,9 +136,9 @@ export function NewJobPage() {
 
       {step === 0 && (busy === 'draft' ? <DraftingSkeleton /> : (
         <form onSubmit={draftWithAi} noValidate className="max-w-2xl">
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-gray-50 px-4 py-3">
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gray-200/70 bg-white px-4 py-3">
             <p className="text-sm text-gray-600">Hiring for a common role? Start from a similar public posting.</p>
-            <Button variant="outline" size="sm" className="bg-white" onClick={() => setPickerOpen(true)}>
+            <Button variant="outline" size="sm" onClick={() => setPickerOpen(true)}>
               Start from a live posting
             </Button>
           </div>
@@ -146,7 +146,7 @@ export function NewJobPage() {
           <InlineError className="mt-5">{formError}</InlineError>
           <div className="mt-8 flex items-center gap-4">
             <Button type="submit" size="lg">Draft with AI</Button>
-            <p className="text-[13px] text-gray-500">Nothing is published yet. You review everything next.</p>
+            <p className="text-[13px] text-gray-600">Nothing is published yet. You review everything next.</p>
           </div>
         </form>
       ))}
@@ -160,7 +160,7 @@ export function NewJobPage() {
       {step === 1 && draft && (
         job ? (
           <FadeIn className="max-w-xl">
-            <h2 className="font-display text-xl font-bold tracking-tight text-gray-900">Saved as a draft</h2>
+            <h2 className="font-display text-2xl font-light tracking-[-0.025em] text-gray-900">Saved as a draft</h2>
             <p className="mt-2 text-[15px] text-gray-600">Candidates cannot see it yet. Publish it from the job page when you are ready.</p>
             <Button asChild className="mt-6"><Link to={paths.job(job.id)}>Open the job</Link></Button>
           </FadeIn>
@@ -187,7 +187,7 @@ export function NewJobPage() {
               />
             </section>
 
-            <div className="sticky bottom-0 -mx-4 border-t border-gray-200 bg-white px-4 py-4 sm:-mx-8 sm:px-8">
+            <div className="sticky bottom-0 -mx-4 border-t border-gray-200/70 bg-background/95 px-4 py-4 backdrop-blur sm:-mx-8 sm:px-8">
               <InlineError className="mb-3 max-w-2xl">{formError}</InlineError>
               <div className="flex flex-wrap items-center gap-2">
                 <Button size="lg" loading={busy === 'open'} disabled={Boolean(busy)} onClick={() => save('open')}>Publish job</Button>

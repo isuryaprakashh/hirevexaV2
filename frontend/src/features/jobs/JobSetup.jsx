@@ -106,15 +106,15 @@ export function JobSetup({ job, onSaved }) {
         />
       </section>
 
-      <div className="sticky bottom-0 -mx-4 border-t border-gray-200 bg-white px-4 py-4 sm:mx-0 sm:px-0">
+      <div className="sticky bottom-0 -mx-4 border-t border-gray-200/70 bg-background/95 px-4 py-4 backdrop-blur sm:mx-0 sm:px-0">
         <InlineError className="mb-3">{formError}</InlineError>
         <div className="flex items-center gap-4">
           <Button type="submit" size="lg" loading={saving} disabled={!dirty}>Save changes</Button>
-          {!dirty && <p className="text-[13px] text-gray-500">No unsaved changes</p>}
+          {!dirty && <p className="text-[13px] text-gray-600">No unsaved changes</p>}
         </div>
       </div>
 
-      <section aria-label="Delete job" className="border-t border-gray-200 pt-8">
+      <section aria-label="Delete job" className="border-t border-gray-200/70 pt-8">
         <SectionLabel>Delete this job</SectionLabel>
         <p className="mt-1.5 mb-4 text-sm text-gray-600">
           Removes the job and its {job.stats.total} candidate{job.stats.total === 1 ? '' : 's'} for good. To stop new applications without losing anyone, close the job instead.

@@ -71,10 +71,10 @@ export function AskPanel({ application }) {
                 <RichText text={message.text} />
                 {message.sources?.length > 0 && (
                   <div className="mt-3">
-                    <p className="text-xs font-medium text-gray-500">From the resume</p>
+                    <p className="text-xs font-medium text-gray-600">From the resume</p>
                     <ul className="mt-1 space-y-1">
                       {message.sources.map((source, sourceIndex) => (
-                        <li key={sourceIndex} className="text-[13px] leading-relaxed text-gray-500">“{source}”</li>
+                        <li key={sourceIndex} className="text-[13px] leading-relaxed text-gray-600">“{source}”</li>
                       ))}
                     </ul>
                   </div>

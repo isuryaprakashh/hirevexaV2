@@ -17,15 +17,15 @@ export class ErrorBoundary extends React.Component {
         if (!this.state.hasError) return this.props.children;
 
         return (
-            <div className="min-h-screen flex items-center justify-center bg-gray-50 p-6" role="alert">
+            <div className="flex min-h-dvh items-center justify-center bg-background p-6 font-sans" role="alert">
                 <div className="text-center max-w-md">
-                    <h1 className="text-xl font-bold text-gray-900 mb-2">Something went wrong</h1>
-                    <p className="text-gray-600 mb-6">
+                    <h1 className="mb-3 font-display text-3xl font-light tracking-[-0.04em] text-gray-900">Something went wrong</h1>
+                    <p className="mb-7 font-light leading-relaxed text-gray-600">
                         An unexpected error occurred. Try refreshing the page, or go back to the homepage.
                     </p>
                     <div className="flex gap-3 justify-center">
                         <Button onClick={() => window.location.reload()} variant="outline">Refresh Page</Button>
-                        <Button onClick={() => { window.location.href = '/'; }} className="bg-emerald-600 hover:bg-emerald-700 text-white">
+                        <Button onClick={() => { window.location.href = '/'; }}>
                             Go Home
                         </Button>
                     </div>
